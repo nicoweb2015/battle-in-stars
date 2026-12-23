@@ -1631,6 +1631,8 @@ function applyCode(s) {
     upg.lives = 7;
     for (const k of SHIP_LIST) owned[k] = true;
     owned.laser = true;
+    owned.heal = true;
+    owned.rubber = true;
     saveProgress();
     msg = 'Modo admin activado';
   } else {
