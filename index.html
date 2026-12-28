@@ -1444,7 +1444,8 @@ function shopClick(p) {
   if (inRect(p, BTN_TAB_SHIPS)) { shopTab = 0; msg = ''; msgT = 0; return; }
   if (inRect(p, BTN_TAB_WEAPONS)) { shopTab = 1; msg = ''; msgT = 0; return; }
   shopItems().forEach((it, i) => {
-    if (inRect(p, { x: 500, y: 165 + i * 96 + 24, w: 130, h: 36 })) shopAction(it);
+    const by = 165 + i * 96 + 24 - shopScroll;
+    if (p.y >= 150 && p.y <= 432 && inRect(p, { x: 500, y: by, w: 130, h: 36 })) shopAction(it);
   });
 }
 
@@ -1464,8 +1465,13 @@ function drawShop() {
   ctx.restore();
   drawButton(BTN_TAB_SHIPS, 'NAVES', shopTab === 0 ? '#ff3d8a' : '#3a3a6a');
   drawButton(BTN_TAB_WEAPONS, 'SÚPER ARMAS', shopTab === 1 ? '#ff3d8a' : '#3a3a6a');
+  shopScroll = clampShopScroll();
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 150, W, 282);
+  ctx.clip();
   shopItems().forEach((it, i) => {
-    const y = 165 + i * 96;
+    const y = 165 + i * 96 - shopScroll;
     ctx.save();
     ctx.fillStyle = 'rgba(20, 10, 50, 0.75)';
     ctx.strokeStyle = owned[it.key] ? '#3cff5a' : '#7fe3ff';
@@ -1496,6 +1502,7 @@ function drawShop() {
     ctx.fillText(msg, W / 2, 478);
     ctx.restore();
   }
+  ctx.restore();
   if (shopItems().length === 0) { ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#9aa6d6'; ctx.font = '16px Courier New'; ctx.fillText('Todavía no tenés nada en esta sección', W / 2, 220); ctx.restore(); }
   drawButton(BTN_BACK, 'VOLVER', '#3d8aff');
 }
@@ -2548,6 +2555,40 @@ function drawSwordShot(b) {
   ctx.restore();
 }
 
+let shopScroll = 0;
+let shopDrag = null;
+
+function clampShopScroll() {
+  const n = shopItems().length;
+  const maxS = Math.max(0, 165 + n * 96 - 432 + 12);
+  shopScroll = Math.max(0, Math.min(maxS, shopScroll));
+  return shopScroll;
+}
+
+function shopPointerDown(p) {
+  if (state === 'shop') shopDrag = { y: p.y, lastY: p.y, moved: false };
+}
+
+function shopPointerMove(p) {
+  if (!shopDrag || state !== 'shop') return;
+  if (Math.abs(p.y - shopDrag.y) > 8) shopDrag.moved = true;
+  if (shopDrag.moved) shopScroll -= p.y - shopDrag.lastY;
+  shopDrag.lastY = p.y;
+}
+
+// Si fue un toque corto, es un clic normal; si se arrastró, solo desplaza
+function shopPointerUp(p) {
+  if (state !== 'shop' || !shopDrag) { shopDrag = null; return; }
+  const fueClic = !shopDrag.moved;
+  shopDrag = null;
+  if (fueClic) shopClick(p);
+}
+
+// Rueda del mouse: baja la lista de la tienda
+addEventListener('wheel', e => {
+  if (state === 'shop') shopScroll += e.deltaY;
+}, { passive: true });
+
 function drawMenu() {
   drawMenuBg();
   drawTitle();
@@ -2744,7 +2785,8 @@ addEventListener('mousedown', e => {
   if (e.button === 0) { mouse.left = true; checkCombo(); }
   if (e.button === 2) { mouse.right = true; checkCombo(); }
   if (e.button === 1) { e.preventDefault(); mouse.mid = true; if (state === 'play') { if (mouse.left && mouse.right) checkCombo(); else fire(); } return; }
-  if (e.button === 0) handleClick(canvasPos(e));
+  if (e.button === 0 && state === 'shop') shopPointerDown(canvasPos(e));
+  else if (e.button === 0) handleClick(canvasPos(e));
 });
 
 // Click del mouse o toque del dedo sobre los menús
@@ -2869,11 +2911,13 @@ bindCtl('tSuper', (c, dx, first) => { if (first) tryActivateLaser(); }, () => {}
 bindCtl('tPause', (c, dx, first) => { if (first) pauseGame(); }, () => {});
 
 // Toques sobre los menús dibujados en el canvas
-cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+cv.addEventListener('touchstart', e => { e.preventDefault(); shopPointerDown(canvasPos(e.touches[0])); }, { passive: false });
+cv.addEventListener('touchmove', e => { e.preventDefault(); shopPointerMove(canvasPos(e.touches[0])); }, { passive: false });
 cv.addEventListener('touchend', e => {
   e.preventDefault();
   if (state === 'play') return;
-  handleClick(canvasPos(e.changedTouches[0]));
+  if (state === 'shop') shopPointerUp(canvasPos(e.changedTouches[0]));
+  else handleClick(canvasPos(e.changedTouches[0]));
   syncTouchUI(); // abre el teclado dentro del mismo toque
 }, { passive: false });
 
@@ -2897,6 +2941,7 @@ addEventListener('mouseup', e => {
   if (e.button === 0) mouse.left = false;
   if (e.button === 2) mouse.right = false;
   if (e.button === 1) mouse.mid = false;
+  if (e.button === 0) shopPointerUp(canvasPos(e));
 });
 
 addEventListener('blur', () => { mouse.left = false; mouse.right = false; mouse.mid = false; });
@@ -2904,6 +2949,7 @@ addEventListener('blur', () => { mouse.left = false; mouse.right = false; mouse.
 addEventListener('mousemove', e => {
   const p = canvasPos(e);
   mouse.x = p.x;
+  shopPointerMove(p);
 });
 
 addEventListener('contextmenu', e => e.preventDefault());
