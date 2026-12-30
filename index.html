@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BATTLE IN STARS v1.75</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#03030a">
 <link rel="icon" href="icon-192.png">
@@ -94,7 +97,7 @@
   <button type="submit">OK</button>
   <button type="button" id="tCancel">VOLVER</button>
 </form>
-<div id="tRotate" class="ui" hidden><span></span>Girá el celular para jugar<small>Si no gira solo, tocá la pantalla</small></div>
+<div id="tRotate" class="ui" hidden><span></span><span id="tRotateMsg">Girá el celular para jugar</span><small id="tRotateSmall">Si no gira solo, tocá la pantalla</small></div>
 
 
 <script>
@@ -105,8 +108,207 @@ const W = cv.width, H = cv.height;
 const ROT_SPEED = 2.2 * Math.PI / 180;
 const MIN_AIM = -Math.PI + 0.2, MAX_AIM = -0.2;
 const SHIP_LIST = ['normal', 'pizza', 'pato', 'spiderman', 'ajedrez', 'gato', 'perro', 'pirata'];
-const SHIP_NAMES = { normal: 'NAVE CLÁSICA', pizza: 'PIZZA VOLADORA', pato: 'PATITO ESPACIAL', spiderman: 'SPIDERMAN', ajedrez: 'TABLERO AJEDREZ', gato: 'GATO ESPACIAL', perro: 'PERRO ESPACIAL', pirata: 'BARCO PIRATA' };
 const INGREDIENTS = ['pepperoni', 'aceituna', 'queso', 'jamon'];
+
+/* ===== IDIOMA: detecta el del sistema y se puede cambiar desde el menú ===== */
+let lang = (() => {
+  try { const saved = localStorage.getItem('nave-lang'); if (saved === 'es' || saved === 'en') return saved; } catch (e) {}
+  const sys = ((navigator.language || navigator.userLanguage || 'en') + '').toLowerCase();
+  return sys.startsWith('es') ? 'es' : 'en';
+})();
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem('nave-lang', l); } catch (e) {}
+  applyLangToDOM();
+}
+function toggleLang() { setLang(lang === 'es' ? 'en' : 'es'); }
+function T(key) {
+  const d = (STR[lang] && STR[lang][key] !== undefined) ? STR[lang][key] : STR.en[key];
+  return d !== undefined ? d : key;
+}
+const SHIP_NAMES_BY_LANG = {
+  es: { normal: 'NAVE CLÁSICA', pizza: 'PIZZA VOLADORA', pato: 'PATITO ESPACIAL', spiderman: 'SPIDERMAN', ajedrez: 'TABLERO AJEDREZ', gato: 'GATO ESPACIAL', perro: 'PERRO ESPACIAL', pirata: 'BARCO PIRATA' },
+  en: { normal: 'CLASSIC SHIP', pizza: 'FLYING PIZZA', pato: 'SPACE DUCK', spiderman: 'SPIDERMAN', ajedrez: 'CHESS BOARD', gato: 'SPACE CAT', perro: 'SPACE DOG', pirata: 'PIRATE SHIP' }
+};
+function SHIP_NAME(k) { return SHIP_NAMES_BY_LANG[lang][k]; }
+const SHIP_DESC_BY_LANG = {
+  es: {
+    spiderman: ['Disparo normal y telaraña alternados.', 'Skin especial dorada. Compatible con súper armas.'],
+    ajedrez: ['Dispara fichas de ajedrez.', 'Peones, torres, caballos, alfiles, damas y reyes.'],
+    gato: ['Dispara pescados.', 'Miau: rápido y directo.'],
+    perro: ['Dispara huesos.', 'Guau: ¡a buscar!'],
+    pirata: ['Dispara espadas piratas.', 'Arr! ¡Al abordaje!'],
+    normal: ['Dispara balas azules.', 'Siempre disponible.'],
+    pizza: ['Dispara ingredientes de pizza.', 'Pepperoni, aceituna, queso y jamón.'],
+    pato: ['Dispara huevos enteros o rotos.', 'Puntería de patito galáctico.']
+  },
+  en: {
+    spiderman: ['Normal shot and web shot, alternating.', 'Special golden skin. Works with super weapons.'],
+    ajedrez: ['Shoots chess pieces.', 'Pawns, rooks, knights, bishops, queens and kings.'],
+    gato: ['Shoots fish.', 'Meow: fast and direct.'],
+    perro: ['Shoots bones.', 'Woof: fetch!'],
+    pirata: ['Shoots pirate swords.', 'Arr! Board the ship!'],
+    normal: ['Shoots blue bullets.', 'Always available.'],
+    pizza: ['Shoots pizza ingredients.', 'Pepperoni, olive, cheese and ham.'],
+    pato: ['Shoots whole or broken eggs.', 'Galactic duckling aim.']
+  }
+};
+function SHIP_DESC_ARR(k) { return SHIP_DESC_BY_LANG[lang][k]; }
+
+const STR = {
+  es: {
+    intro_sub: '— defendé la galaxia —',
+    play: 'JUGAR', shop_cta: 'TIENDA',
+    name_change: 'CAMBIAR NOMBRE', delete_account: 'BORRAR CUENTA',
+    shop_btn: 'TIENDA', upgrades_btn: 'MEJORAS', codes_btn: 'CÓDIGOS', controls_btn: 'CONTROLES',
+    best_level: 'MEJOR NIVEL ', coins: 'MONEDAS ', super_weapon: 'SÚPER ARMA: ', none: 'NINGUNA',
+    enter_name: 'Ingresá tu nombre', name_hint: 'Enter para confirmar · Esc para cancelar · máx. 12 letras',
+    sure_title: '¿ESTÁS SUPER DUPER SEGURO?', sure_l1: 'Se borra TODO: récord, monedas, naves y nombre.', sure_l2: 'No se puede deshacer.',
+    yes_delete: 'SÍ, BORRAR', no: 'NO',
+    shop_title: 'TIENDA', tab_ships: 'NAVES', tab_weapons: 'ARMAS', tab_upg: 'EVOLUCIONES', tab_charms: 'AMULETOS',
+    empty_section: 'Todavía no tenés nada en esta sección', back: 'VOLVER',
+    info: 'INFO', demo_note: '(vista previa animada; no es un video grabado)',
+    owned: 'TENÉS', chosen: 'ELEGIDA', free: 'GRATIS', max: 'MÁXIMO',
+    equipped: 'EQUIPADO', unequipped: 'SIN EQUIPAR', equip: 'EQUIPAR',
+    charm_botiquin_name: 'BOTIQUÍN ALIENÍGENA', charm_botiquin_d1: 'Te regenera una vida al pasar cada nivel.', charm_botiquin_d2: 'Se equipa uno solo a la vez. Tocá de nuevo para desequipar.',
+    charm_municion_name: 'MUNICIÓN EXTRA', charm_municion_d1: 'Te da 2 municiones extra.', charm_municion_d2: 'Se equipa uno solo a la vez. Tocá de nuevo para desequipar.',
+    charm_codicia_name: 'CODICIA INDOMABLE', charm_codicia_d1: 'Duplica las monedas que conseguís (x2).', charm_codicia_d2: 'Se equipa uno solo a la vez. Tocá de nuevo para desequipar.',
+    charm_error404_name: 'ERROR 404', charm_error404_d1: 'No hace nada...', charm_error404_d2: 'Un glitch misterioso: no se sabe mucha información sobre él.',
+    charm_corazonhielo_name: 'CORAZÓN DE HIELO', charm_corazonhielo_d1: 'Reduce ligeramente la velocidad de los proyectiles enemigos y te hace inmune a la congelación.', charm_corazonhielo_d2: 'Posible recompensa al derrotar a FROST.',
+    msg_charm_equipped: n => 'Equipaste: ' + n, msg_charm_unequipped: 'Desequipado',
+    cryon_name: 'FROST', cryon_angry_msg: '¡FROST HA DESPERTADO SU PODER GLACIAL!', msg_cryon_dead: '+60 monedas: FROST derrotado',
+    msg_defeat_cryon_first: 'Derrotá a FROST para tener chance de desbloquearlo', defeat_cryon: 'DERROTA A FROST',
+    buy: 'COMPRAR (', missing_weapon: 'FALTA ARMA', level_n: 'NIVEL ', defeat_oblivion: 'DERROTA A OBLIVION',
+    upgrades_title: 'MEJORAS', cyborg_hint: 'Derrotar al CYBORG da 3 monedas.',
+    codes_title: 'CÓDIGOS', codes_hint: 'Escribí el código y apretá Enter · Esc para volver', codes_hint_touch: 'Escribí el código arriba y tocá OK', boss_levels: 'NIVELES DE JEFE',
+    lives: 'VIDAS ', level: 'NIVEL ', best: 'MEJOR ', aliens: 'ALIENS ',
+    reloading: 'RECARGANDO... ', ammo: 'MUNICIÓN',
+    you_lost: 'PERDISTE', level_colon: 'Nivel: ', best_colon: '   Mejor: ', again: 'DE NUEVO', menu: 'MENÚ',
+    pause: 'PAUSA', esc_continue: 'Esc para continuar', continue_btn: 'CONTINUAR', main_menu: 'MENÚ PRINCIPAL',
+    also_pc: 'También: R jugar de nuevo  ·  Esc menú',
+    level_banner: 'NIVEL ',
+    controls_title: 'CONTROLES', on_pc: 'EN LA PC', on_phone: 'EN EL CELULAR', pc_extra: 'En la PC, además: F pantalla completa · R empezar de nuevo',
+    move: 'MOVER', aim: 'APUNTAR', fire: 'DISPARAR', ok: 'OK', rotate_msg: 'Girá el celular para jugar', rotate_small: 'Si no gira solo, tocá la pantalla',
+    name_ph: 'Tu nombre', code_ph: 'Código',
+    msg_unlocked: n => '¡' + n + ' desbloqueada!',
+    msg_bought: n => '¡' + n + ' comprada!',
+    msg_deleted: 'Cuenta borrada', msg_need_coins_ship: 'Te faltan monedas para esta nave',
+    msg_cyborg_dead: '+3 monedas: CYBORG derrotado', msg_magmor_dead: '+10 monedas: MAGMOR derrotado', msg_oblivion_dead: '+100 monedas: OBLIVION derrotado',
+    msg_laser_unlocked: '¡Desbloqueaste el LÁSER!', msg_admin_weapon: 'ARMA DE ADMIN',
+    msg_need_level: 'Se desbloquea al llegar al nivel ', msg_need_weapon_first: 'Primero comprá esa súper arma',
+    msg_need_level5: 'Se desbloquea al llegar al nivel 5', msg_need_level10: 'Se desbloquea al llegar al nivel 10',
+    msg_defeat_oblivion_first: 'Derrotá a OBLIVION para desbloquearla', msg_from_level7: 'Disponible desde el nivel 7',
+    msg_ship_chosen: 'Nave elegida: ', msg_already_have: 'Ya la tenés', msg_need_coins: 'Te faltan monedas',
+    msg_already_max: 'Ya llegaste al máximo', msg_life_bought: '¡Vida extra comprada!',
+    msg_need_level11: 'Se desbloquea al llegar al nivel 11', msg_triple_bought: '¡Triple bala comprada!',
+    msg_need_level7_complete: 'Se desbloquea al completar el nivel 7', msg_double_bought: '¡Doble bala comprada!',
+    msg_spiderman_unlocked: 'Traje Spiderman desbloqueado', msg_admin_on: 'Modo admin activado', msg_bad_code: 'Código inválido',
+    msg_buy_ship_first: 'Comprá esta nave primero',
+    glitch_name: 'THE GLITCH',
+    msg_defeat_glitch_first: 'Derrotá a THE GLITCH para desbloquearla', defeat_glitch: 'DERROTA A THE GLITCH',
+    msg_glitch_phase2: '¡THE GLITCH se corrompe aún más!', msg_glitch_defeated: '¡Derrotaste a THE GLITCH! Conseguiste el GLITCH SUPREMO',
+    hud_glitch_ready: 'GLITCH SUPREMO LISTO', hud_glitch_recharge: s => 'GLITCH SUPREMO RECARGA ' + s + 's', hud_glitch_wait: n => 'GLITCH SUPREMO: ESPERA NIVEL ' + n,
+    shop_glitch_name: 'GLITCH SUPREMO', shop_glitch_d1: 'Activa: todos los enemigos del nivel se vuelven glitcheados (disparan y se mueven más lento, mitad de vida).',
+    shop_glitch_d2: 'Se desbloquea al derrotar a THE GLITCH. Recarga al pasar 3 niveles y 50 s.',
+    shop_laser_name: 'CAÑÓN LÁSER', shop_laser_d1_touch: 'Botón SÚPER: rayo de 5 segundos.', shop_laser_d1_pc: 'Click izq + der + central: rayo de 5 segundos.',
+    shop_laser_d2: 'Quita 1 vida/s, sos invencible y no te movés. Recarga 15 s.',
+    shop_heal_name: 'CURACIÓN', shop_heal_d1_touch: 'Activa: botón SÚPER. Cura 5 vidas.', shop_heal_d1_pc: 'Activa: click izq + der + central. Cura 5 vidas.',
+    shop_heal_d2: 'Gratis al llegar al nivel 7. Recarga 50 s y 1 nivel.',
+    shop_rubber_name: 'MUNICIÓN DE GOMA', shop_rubber_d1: 'Tu próxima bala rebota hasta 2 veces.', shop_rubber_d2: 'Gratis al llegar al nivel 7. Recarga 10 s.',
+    shop_split_name: 'BALA DIVISORA', shop_split_d1: 'Activa: la próxima bala se divide en 2.', shop_split_d2: 'Se desbloquea al llegar al nivel 10. Recarga 20 s.',
+    shop_onda_name: 'ONDA EXPANSIVA', shop_onda_d1: 'Activa: tus balas restantes son ondas alrededor de tu nave que quitan 3 de daño.', shop_onda_d2: 'Se desbloquea al derrotar a OBLIVION. Recarga 75 s.',
+    shop_laserUp_name: 'EVOLUCIÓN LÁSER', shop_laserUp_d1: 'El láser quita 2 de vida por segundo.', shop_laserUp_d2: 'Desde el nivel 11. Cuesta 50 monedas.',
+    shop_healUp_name: 'EVOLUCIÓN CURACIÓN', shop_healUp_d1: 'Al curarte, escudo 5 s sin daño.', shop_healUp_d2: 'Desde el nivel 12. Cuesta 50 monedas.',
+    shop_rubberUp_name: 'EVOLUCIÓN GOMA', shop_rubberUp_d1: 'Cada rebote suelta 4 balas normales.', shop_rubberUp_d2: 'Desde el nivel 13. Cuesta 50 monedas.',
+    shop_splitUp_name: 'EVOLUCIÓN DIVISORA', shop_splitUp_d1: 'La bala divisora se recarga cada 13 segundos.', shop_splitUp_d2: 'Desde el nivel 14. Cuesta 50 monedas.',
+    shop_ondaUp_name: 'EVOLUCIÓN ONDA', shop_ondaUp_d1: 'La onda se recarga en 45 segundos.', shop_ondaUp_d2: 'Desde el nivel 23. Requiere ONDA EXPANSIVA. Cuesta 50 monedas.',
+    upg_life_name: '+1 VIDA', upg_life_d1: 'Empezás cada partida con una vida más.',
+    upg_life_d2: n => 'Llevás ' + n.lives + ' (máx. ' + n.max + '). Cuesta 10 monedas.',
+    upg_double_name: 'DOBLE BALA', upg_double_d1: 'Cada disparo sale en dos balas.',
+    upg_double_d2_locked: 'Cuesta 15. Se desbloquea al completar el nivel 7.', upg_double_d2: 'Cuesta 15 monedas.',
+    upg_triple_name: 'TRIPLE BALA', upg_triple_d1: 'Cada disparo sale en tres balas.',
+    upg_triple_d2_locked: 'Cuesta 50. Se desbloquea al llegar al nivel 11.', upg_triple_d2: 'Cuesta 50 monedas.',
+    tsuper_ready: 'LISTA', tsuper_active: 'ACTIVA', tsuper_next_level: 'PRÓX.\nNIVEL', tsuper_armed: 'ARMADA', super_word: 'SÚPER',
+    boss_fallback: 'JEFE', boss_angry: n => '¡' + n + ' SE HA ENFADADO!',
+    lang_label: 'IDIOMA: ES'
+  },
+  en: {
+    intro_sub: '— defend the galaxy —',
+    play: 'PLAY', shop_cta: 'SHOP',
+    name_change: 'CHANGE NAME', delete_account: 'DELETE ACCOUNT',
+    shop_btn: 'SHOP', upgrades_btn: 'UPGRADES', codes_btn: 'CODES', controls_btn: 'CONTROLS',
+    best_level: 'BEST LEVEL ', coins: 'COINS ', super_weapon: 'SUPER WEAPON: ', none: 'NONE',
+    enter_name: 'Enter your name', name_hint: 'Enter to confirm · Esc to cancel · max. 12 letters',
+    sure_title: 'ARE YOU SUPER DUPER SURE?', sure_l1: 'This deletes EVERYTHING: record, coins, ships and name.', sure_l2: 'This cannot be undone.',
+    yes_delete: 'YES, DELETE', no: 'NO',
+    shop_title: 'SHOP', tab_ships: 'SHIPS', tab_weapons: 'WEAPONS', tab_upg: 'EVOLUTIONS', tab_charms: 'CHARMS',
+    empty_section: 'Nothing here yet', back: 'BACK',
+    info: 'INFO', demo_note: '(animated preview; not a recorded video)',
+    owned: 'OWNED', chosen: 'CHOSEN', free: 'FREE', max: 'MAX',
+    equipped: 'EQUIPPED', unequipped: 'UNEQUIPPED', equip: 'EQUIP',
+    charm_botiquin_name: 'ALIEN MEDKIT', charm_botiquin_d1: 'Regenerates one life every time you pass a level.', charm_botiquin_d2: 'Only one can be equipped at a time. Tap again to unequip.',
+    charm_municion_name: 'EXTRA AMMO', charm_municion_d1: 'Gives you 2 extra ammo.', charm_municion_d2: 'Only one can be equipped at a time. Tap again to unequip.',
+    charm_codicia_name: 'UNTAMED GREED', charm_codicia_d1: 'Doubles the coins you earn (x2).', charm_codicia_d2: 'Only one can be equipped at a time. Tap again to unequip.',
+    charm_error404_name: 'ERROR 404', charm_error404_d1: "Does nothing...", charm_error404_d2: 'A mysterious glitch: not much is known about it.',
+    charm_corazonhielo_name: 'HEART OF ICE', charm_corazonhielo_d1: 'Slightly slows down enemy projectiles and makes you immune to freezing.', charm_corazonhielo_d2: 'Possible reward for defeating FROST.',
+    msg_charm_equipped: n => 'Equipped: ' + n, msg_charm_unequipped: 'Unequipped',
+    cryon_name: 'FROST', cryon_angry_msg: 'FROST HAS AWAKENED ITS GLACIAL POWER!', msg_cryon_dead: '+60 coins: FROST defeated',
+    msg_defeat_cryon_first: 'Defeat FROST for a chance to unlock it', defeat_cryon: 'DEFEAT FROST',
+    buy: 'BUY (', missing_weapon: 'MISSING WEAPON', level_n: 'LEVEL ', defeat_oblivion: 'DEFEAT OBLIVION',
+    upgrades_title: 'UPGRADES', cyborg_hint: 'Defeating CYBORG gives 3 coins.',
+    codes_title: 'CODES', codes_hint: 'Type the code and press Enter · Esc to go back', codes_hint_touch: 'Type the code above and tap OK', boss_levels: 'BOSS LEVELS',
+    lives: 'LIVES ', level: 'LEVEL ', best: 'BEST ', aliens: 'ALIENS ',
+    reloading: 'RELOADING... ', ammo: 'AMMO',
+    you_lost: 'YOU LOST', level_colon: 'Level: ', best_colon: '   Best: ', again: 'AGAIN', menu: 'MENU',
+    pause: 'PAUSE', esc_continue: 'Esc to continue', continue_btn: 'CONTINUE', main_menu: 'MAIN MENU',
+    also_pc: 'Also: R to restart  ·  Esc menu',
+    level_banner: 'LEVEL ',
+    controls_title: 'CONTROLS', on_pc: 'ON PC', on_phone: 'ON PHONE', pc_extra: 'On PC, also: F fullscreen · R restart',
+    move: 'MOVE', aim: 'AIM', fire: 'FIRE', ok: 'OK', rotate_msg: 'Rotate your phone to play', rotate_small: "If it doesn't rotate, tap the screen",
+    name_ph: 'Your name', code_ph: 'Code',
+    msg_unlocked: n => n + ' unlocked!',
+    msg_bought: n => n + ' bought!',
+    msg_deleted: 'Account deleted', msg_need_coins_ship: "You're short on coins for this ship",
+    msg_cyborg_dead: '+3 coins: CYBORG defeated', msg_magmor_dead: '+10 coins: MAGMOR defeated', msg_oblivion_dead: '+100 coins: OBLIVION defeated',
+    msg_laser_unlocked: 'You unlocked the LASER!', msg_admin_weapon: 'ADMIN WEAPON',
+    msg_need_level: 'Unlocks at level ', msg_need_weapon_first: 'Buy that super weapon first',
+    msg_need_level5: 'Unlocks at level 5', msg_need_level10: 'Unlocks at level 10',
+    msg_defeat_oblivion_first: 'Defeat OBLIVION to unlock it', msg_from_level7: 'Available from level 7',
+    msg_ship_chosen: 'Ship chosen: ', msg_already_have: 'You already have it', msg_need_coins: "You're short on coins",
+    msg_already_max: 'Already at the max', msg_life_bought: 'Extra life bought!',
+    msg_need_level11: 'Unlocks at level 11', msg_triple_bought: 'Triple bullet bought!',
+    msg_need_level7_complete: 'Unlocks after completing level 7', msg_double_bought: 'Double bullet bought!',
+    msg_spiderman_unlocked: 'Spiderman suit unlocked', msg_admin_on: 'Admin mode activated', msg_bad_code: 'Invalid code',
+    msg_buy_ship_first: 'Buy this ship first',
+    glitch_name: 'THE GLITCH',
+    msg_defeat_glitch_first: 'Defeat THE GLITCH to unlock it', defeat_glitch: 'DEFEAT THE GLITCH',
+    msg_glitch_phase2: 'THE GLITCH corrupts even further!', msg_glitch_defeated: 'You defeated THE GLITCH! You got the SUPREME GLITCH',
+    hud_glitch_ready: 'SUPREME GLITCH READY', hud_glitch_recharge: s => 'SUPREME GLITCH RECHARGE ' + s + 's', hud_glitch_wait: n => 'SUPREME GLITCH: WAIT FOR LEVEL ' + n,
+    shop_glitch_name: 'SUPREME GLITCH', shop_glitch_d1: 'Activate: every enemy on the level becomes glitched (shoots and moves slower, half health).',
+    shop_glitch_d2: 'Unlocks by defeating THE GLITCH. Recharges after 3 levels pass and 50 s.',
+    shop_laser_name: 'LASER CANNON', shop_laser_d1_touch: 'SUPER button: 5-second beam.', shop_laser_d1_pc: 'Left + right + middle click: 5-second beam.',
+    shop_laser_d2: 'Drains 1 life/s, you become invincible and can\'t move. 15 s cooldown.',
+    shop_heal_name: 'HEALING', shop_heal_d1_touch: 'Activate: SUPER button. Heals 5 lives.', shop_heal_d1_pc: 'Activate: left + right + middle click. Heals 5 lives.',
+    shop_heal_d2: 'Free from level 7. Recharges in 50 s and 1 level.',
+    shop_rubber_name: 'RUBBER AMMO', shop_rubber_d1: 'Your next bullet bounces up to 2 times.', shop_rubber_d2: 'Free from level 7. 10 s cooldown.',
+    shop_split_name: 'SPLITTING BULLET', shop_split_d1: 'Activate: the next bullet splits in 2.', shop_split_d2: 'Unlocks at level 10. 20 s cooldown.',
+    shop_onda_name: 'SHOCKWAVE', shop_onda_d1: 'Activate: your remaining bullets become shockwaves around your ship that deal 3 damage.', shop_onda_d2: 'Unlocks by defeating OBLIVION. 75 s cooldown.',
+    shop_laserUp_name: 'LASER EVOLUTION', shop_laserUp_d1: 'The laser drains 2 life per second.', shop_laserUp_d2: 'From level 11. Costs 50 coins.',
+    shop_healUp_name: 'HEALING EVOLUTION', shop_healUp_d1: 'Healing grants a 5 s damage-free shield.', shop_healUp_d2: 'From level 12. Costs 50 coins.',
+    shop_rubberUp_name: 'RUBBER EVOLUTION', shop_rubberUp_d1: 'Each bounce releases 4 normal bullets.', shop_rubberUp_d2: 'From level 13. Costs 50 coins.',
+    shop_splitUp_name: 'SPLIT EVOLUTION', shop_splitUp_d1: 'The splitting bullet recharges every 13 seconds.', shop_splitUp_d2: 'From level 14. Costs 50 coins.',
+    shop_ondaUp_name: 'SHOCKWAVE EVOLUTION', shop_ondaUp_d1: 'The shockwave recharges in 45 seconds.', shop_ondaUp_d2: 'From level 23. Requires SHOCKWAVE. Costs 50 coins.',
+    upg_life_name: '+1 LIFE', upg_life_d1: 'Start every run with one more life.',
+    upg_life_d2: n => "You have " + n.lives + ' (max. ' + n.max + '). Costs 10 coins.',
+    upg_double_name: 'DOUBLE BULLET', upg_double_d1: 'Each shot fires two bullets.',
+    upg_double_d2_locked: 'Costs 15. Unlocks after completing level 7.', upg_double_d2: 'Costs 15 coins.',
+    upg_triple_name: 'TRIPLE BULLET', upg_triple_d1: 'Each shot fires three bullets.',
+    upg_triple_d2_locked: 'Costs 50. Unlocks at level 11.', upg_triple_d2: 'Costs 50 coins.',
+    tsuper_ready: 'READY', tsuper_active: 'ACTIVE', tsuper_next_level: 'NEXT\nLEVEL', tsuper_armed: 'ARMED', super_word: 'SUPER',
+    boss_fallback: 'BOSS', boss_angry: n => n + ' IS ENRAGED!',
+    lang_label: 'LANG: EN'
+  }
+};
 
 const BTN_PLAY  = { x: W / 2 - 110, y: 330, w: 220, h: 54 };
 const BTN_LEFT  = { x: 170, y: 180, w: 60, h: 60 };
@@ -114,6 +316,7 @@ const BTN_RIGHT = { x: 570, y: 180, w: 60, h: 60 };
 const BTN_NAME  = { x: 14, y: 440, w: 160, h: 36 };
 const BTN_RESET = { x: 626, y: 440, w: 160, h: 36 };
 const BTN_CONTROLS = { x: 14, y: 394, w: 160, h: 36 };
+const BTN_LANG = { x: 626, y: 394, w: 160, h: 36 };
 const BTN_AGAIN = { x: 170, y: 300, w: 220, h: 50 };
 const BTN_LOSTMENU = { x: 410, y: 300, w: 220, h: 50 };
 const BTN_YES   = { x: 190, y: 300, w: 200, h: 50 };
@@ -127,7 +330,9 @@ let touchMode = matchMedia('(pointer: coarse)').matches;
 const touch = { move: 0, aim: 0, fireAim: 0, fire: false };
 let lostAt = 0;
 let menuShip = 0;
-let state = 'menu';
+let state = 'intro';
+let introStart = performance.now();
+const INTRO_MS = 2600;
 let menuT = 0;
 let bullets = [], enemyBullets = [], aliens = [], particles = [], shooting = [];
 let lives = 3, score = 0;
@@ -143,6 +348,20 @@ try {
   if (o) owned = Object.assign(owned, o);
 } catch (e) {}
 const SHIP_PRICE = { normal: 0, pizza: 5, pato: 5, spiderman: 30, ajedrez: 5, gato: 5, perro: 5, pirata: 5 };
+// Amuletos: se compran una vez y se equipa uno solo a la vez
+const CHARM_LIST = ['charm_botiquin', 'charm_municion', 'charm_codicia', 'charm_error404', 'charm_corazonhielo'];
+const CHARM_PRICE = 25;
+let equippedCharm = null;
+try { equippedCharm = localStorage.getItem('nave-charm') || null; } catch (e) {}
+function setEquippedCharm(k) {
+  equippedCharm = k;
+  try { if (k) localStorage.setItem('nave-charm', k); else localStorage.removeItem('nave-charm'); } catch (e) {}
+}
+function magCapacity() { return MAG + (equippedCharm === 'charm_municion' ? 2 : 0); }
+function addCoins(n) {
+  coins += equippedCharm === 'charm_codicia' ? n * 2 : n;
+  saveProgress();
+}
 let killsForCoin = 0;
 let msg = '', msgT = 0;
 let playerName = '';
@@ -165,13 +384,22 @@ const SHIP_DESC = {
   pato: ['Dispara huevos enteros o rotos.', 'Puntería de patito galáctico.']
 };
 let shopTab = 0;
+let infoItem = null, infoReturn = 'shop';
+const BTN_INFO_BACK = { x: W / 2 - 110, y: 420, w: 220, h: 44 };
+function openInfo(item, from) { infoItem = item; infoReturn = from; state = 'info'; }
 const BTN_SHOP = { x: 14, y: 14, w: 160, h: 36 };
-const BTN_TAB_SHIPS = { x: 100, y: 108, w: 200, h: 40 };
-const BTN_TAB_UPG = { x: 520, y: 108, w: 200, h: 40 };
-const BTN_TAB_WEAPONS = { x: 310, y: 108, w: 200, h: 40 };
+const BTN_TAB_SHIPS = { x: 30, y: 108, w: 180, h: 38 };
+const BTN_TAB_WEAPONS = { x: 217, y: 108, w: 180, h: 38 };
+const BTN_TAB_UPG = { x: 404, y: 108, w: 180, h: 38 };
+const BTN_TAB_CHARMS = { x: 591, y: 108, w: 180, h: 38 };
 const BTN_BACK = { x: 14, y: 440, w: 120, h: 40 };
 
+function healBoss() {
+  lives = Math.min(lives + 5, 3 + upg.lives);
+}
+
 function spawnBoss() {
+  healBoss();
   const normals = [0, 1, 3, 4].map(i => ({
     x: 100 + i * 150,
     baseY: 80 + (i % 2) * 70,
@@ -206,14 +434,16 @@ function resetAll() {
   nameBuf = '';
   menuShip = 0;
   upg = { lives: 0, double: false, reached5: false, reached7: false, triple: false, reached10: false, reached11: false, maxLevel: 0 };
+  setEquippedCharm(null);
   try {
     localStorage.removeItem('nave-level-record');
     localStorage.removeItem('nave-upg');
     localStorage.removeItem('nave-coins');
     localStorage.removeItem('nave-owned');
     localStorage.removeItem('nave-name');
+    localStorage.removeItem('nave-charm');
   } catch (e) {}
-  msg = 'Cuenta borrada';
+  msg = T('msg_deleted');
   msgT = 150;
   state = 'menu';
 }
@@ -234,9 +464,9 @@ function playPressed() {
       coins -= SHIP_PRICE[t];
       owned[t] = true;
       saveProgress();
-      msg = '¡' + SHIP_NAMES[t] + ' desbloqueada!';
+      msg = T('msg_unlocked')(SHIP_NAME(t));
     } else {
-      msg = 'Te faltan monedas para esta nave';
+      msg = T('msg_need_coins_ship');
     }
     msgT = 150;
     return;
@@ -273,6 +503,7 @@ function saveRecord() {
 }
 
 function spawnWave() {
+  if (upg.oblDefeated && currentLevel() >= 20) return minionWave();
   if (currentLevel() >= 15) return spiderWave();
   if (currentLevel() >= 10) return redWave();
   if (currentLevel() >= 5) return robotWave();
@@ -291,6 +522,7 @@ function startGame() {
   player.type = owned[SHIP_LIST[menuShip]] ? SHIP_LIST[menuShip] : 'normal';
   player.aim = -Math.PI / 2;
   player.x = W / 2;
+  player.y = H - 50;
   player.shake = 0;
   bullets = [];
   enemyBullets = [];
@@ -300,7 +532,7 @@ function startGame() {
   aliens = spawnWave();
   state = 'play';
   killsForCoin = 0;
-  player.ammo = MAG;
+  player.ammo = magCapacity();
   player.reloadUntil = 0;
   player.cooldownUntil = 0;
   nextBossScore = 500;
@@ -309,6 +541,8 @@ function startGame() {
   superW.waitingLevel = false;
   bossHadBoss = false;
   magHadBoss = false;
+  oblHadBoss = false;
+  cryonHadBoss = false;
   rubberArmed = false;
   healReady = 0;
   rubberReady = 0;
@@ -320,6 +554,16 @@ function startGame() {
   shieldUntil = 0;
   healLevel = -99;
   stunUntil = 0;
+  shockwaves = [];
+  oblHadBoss = false;
+  ondaMode = false;
+  ondaReady = 0;
+  ondaLevel = -99;
+  playerWaves = [];
+  glitchRays = [];
+  glitchWasAlive = false;
+  glitchReady = 0;
+  glitchLevel = -99;
 }
 
 function burst(x, y, colors, n, speed) {
@@ -373,8 +617,13 @@ function fireOne() {
   }
 }
 
+function skipIntro() {
+  if (state === 'intro') state = 'menu';
+}
+
 function update() {
   menuT += 0.016;
+  if (state === 'intro' && performance.now() - introStart > INTRO_MS) state = 'menu';
 
   for (const s of stars) {
     s.y += s.v; s.tw += 0.05;
@@ -406,7 +655,7 @@ function update() {
   }
   if (player.reloadUntil > 0 && performance.now() >= player.reloadUntil) {
     player.reloadUntil = 0;
-    player.ammo = MAG;
+    player.ammo = magCapacity();
   }
 
   // Girar: flechas o click izquierdo / derecho (uno a la vez)
@@ -427,22 +676,79 @@ function update() {
   for (const a of aliens) {
     if (!a.alive) continue;
     if (a.escort && a.escort.alive) a.x = a.escort.x + a.off;
-    else a.x += a.dir * (a.boss ? (a.spider ? (a.angry ? 4.8 : 2.4) : a.magmor ? 4.5 : a.angry ? 5.5 : 3.5) : a.robot ? 5.6 : a.red ? 6.5 : a.spider ? 4 : 2.8);
+    else a.x += a.dir * (a.oblivion ? (a.angry ? 3.4 : 2.0) : a.boss ? (a.spider ? (a.angry ? 4.8 : 2.4) : a.magmor ? 4.5 : a.cryon ? (a.angry ? 3.0 : 2.2) : a.angry ? 5.5 : 3.5) : a.frostMinion ? 1.0 : a.robot ? 5.6 : a.red ? 6.5 : a.spider ? 4 : 2.8) * (a.glitched ? 0.5 : 1);
     if (a.x < 40 || a.x > W - 40) a.dir *= -1;
     a.t += 0.03;
     a.y = a.baseY + Math.sin(a.t) * 18;
     if (a.boss && performance.now() >= a.nextSummon) {
-      a.nextSummon = performance.now() + 5000;
-      if (aliens.filter(x => x.robot && x.alive).length < 10) summonRobots(1, a);
+      a.nextSummon = performance.now() + (a.spider || a.oblivion ? 10000 : 5000);
+      if (a.oblivion) {
+        if (aliens.filter(x => x.minion && x.alive).length < 10) summonMinions(a);
+      } else if (a.spider) {
+        if (aliens.filter(x => x.spider && !x.boss && x.alive).length < 10) summonSpiders(a);
+      } else if (aliens.filter(x => x.robot && x.alive).length < 10) summonRobots(1, a);
     }
     a.cool--;
     if (a.cool <= 0) {
-      if (a.spider && a.boss) {
+      if (a.glitch) {
+        const ph2 = a.phase === 2;
+        if (ph2) {
+          for (let k = 0; k < 5; k++) {
+            glitchRays.push({ ox: a.x, oy: a.y, angle: (k / 5) * Math.PI * 2 + Math.random() * 0.3, len: 900, t: 0, hit: false });
+          }
+          for (let k = 0; k < 12; k++) {
+            enemyBullets.push({ x: 20 + Math.random() * (W - 40), y: -10 - Math.random() * 150, vy: 5 + Math.random() * 3 });
+          }
+        } else if (a.atk !== 2) {
+          for (let k = 0; k < 5; k++) {
+            glitchRays.push({ ox: a.x, oy: a.y, angle: (k / 5) * Math.PI * 2 + Math.random() * 0.3, len: 900, t: 0, hit: false });
+          }
+        } else {
+          a.waveSide = !a.waveSide;
+          shockwaves = shockwaves.filter(wv => !wv.glitch);
+          shockwaves.push({ x: a.x, y: a.y + 10, r: 30, speed: 5, gap: Math.PI / 2 + (a.waveSide ? -1 : 1) * 0.9, half: 0.65, hit: false, glitch: true });
+        }
+        a.atk = a.atk === 1 ? 2 : 1;
+      }
+      else if (a.oblivion) {
+        const ataque = a.atk === 1 ? 1 : 2;
+        a.atk = ataque === 1 ? 2 : 1;
+        if (ataque === 1) {
+          for (let k = 0; k < 10; k++) enemyBullets.push({ x: 20 + Math.random() * (W - 40), y: -10 - Math.random() * 120, vy: 5 + Math.random() * 2.5 });
+        } else {
+          shockwaves.push({ x: a.x, y: a.y + 10, r: 30, speed: a.angry ? 6 : 4.2, gap: Math.PI / 2 + (Math.random() - 0.5) * 1.2, half: 0.5, hit: false });
+        }
+      }
+      else if (a.frostMinion) {
+        const fang = Math.atan2(player.y - a.y, player.x - a.x);
+        enemyBullets.push({ x: a.x, y: a.y + 10, vx: Math.cos(fang) * 2.6, vy: Math.sin(fang) * 2.6, ice: true, freeze: true, freezeMs: 500, dmg: 1 });
+      }
+      else if (a.minion) {
+        enemyBullets.push({ x: a.x, y: a.y + 14, vy: 3.6, wide: true, w: 55 });
+      }
+      else if (a.spider && a.boss) {
         for (let k = -2; k <= 2; k++) enemyBullets.push({ x: a.x + k * 30, y: a.y + 40, vx: 0, vy: 5.5, zig: true, zx: a.x + k * 30, zt: k * 0.8 + Math.random() * 0.3 });
       }
       else if (a.spider) enemyBullets.push({ x: a.x, y: a.y + 14, vx: 0, vy: 3.8, split: true, splits: 4, splitY: a.y + 14 + (player.y - a.y - 14) / 2 });
       else if (a.magmor) {
         for (let k = 0; k < 14; k++) enemyBullets.push({ x: 20 + Math.random() * (W - 40), y: -10 - Math.random() * 120, vy: 5 + Math.random() * 2.5, vx: a.angry ? (Math.random() * 2 - 1) * 2.5 : 0 });
+      }
+      else if (a.cryon) {
+        const n = a.angry ? 7 : 5;
+        const baseAng = Math.atan2(player.y - a.y, player.x - a.x);
+        if (a.atk === 1) {
+          for (let k = 0; k < n; k++) {
+            const ang = baseAng + (k - (n - 1) / 2) * (0.9 / (n - 1));
+            enemyBullets.push({ x: a.x, y: a.y + 20, vx: Math.cos(ang) * 3.5, vy: Math.sin(ang) * 3.5, ice: true, glacier: true, dmg: 2, freeze: true, freezeMs: 3000, rot: k });
+          }
+          a.atk = 2;
+        } else if (a.atk === 2) {
+          enemyBullets.push({ x: a.x, y: a.y + 20, vy: 3.5, wide: true, w: 70, ice: true, dmg: 2 });
+          a.atk = 3;
+        } else {
+          a.shieldUntil = performance.now() + (a.angry ? 4000 : 3000);
+          a.atk = 1;
+        }
       }
       else if (a.boss) {
         if (a.angry) {
@@ -458,7 +764,7 @@ function update() {
         enemyBullets.push({ x: a.x + 8, y: a.y + 14, vy: 3.8 });
       }
       else enemyBullets.push({ x: a.x, y: a.y + 18, vy: 3.8 });
-      a.cool = (a.angry && (a.magmor || a.spider) ? 45 : a.boss ? 90 : 45) + Math.random() * 60;
+      a.cool = (a.glitch ? (a.phase === 2 ? 35 + Math.random() * 20 : 90 + Math.random() * 40) : a.cryon ? (a.angry ? 55 : 75) + Math.random() * 30 : a.frostMinion ? 130 + Math.random() * 70 : a.oblivion ? (a.angry ? 40 : 80) + Math.random() * 30 : (a.angry && (a.magmor || a.spider) ? 45 : a.boss ? 90 : 45) + Math.random() * 60) * (a.glitched ? 2 : 1);
     }
   }
 
@@ -470,8 +776,9 @@ function update() {
     for (const a of aliens) {
       if (!a.alive) continue;
       if (pointSegDist(a.x, a.y, x1, y1, x2, y2) > (a.boss ? 46 : 22)) continue;
-      if (a.lastLaser && now - a.lastLaser < 2000) continue;
+      if (a.lastLaser && now - a.lastLaser < 1500) continue;
       a.lastLaser = now;
+      if (shielded(a)) { burst(a.x, a.y, ['#9fe8ff', '#ffffff'], 6, 3); continue; }
       if (a.boss || a.robot || a.red) {
         a.hp -= owned.laserUp ? 2 : 1;
         burst(a.x, a.y, ['#ff4d6d', '#ffffff'], 10, 4);
@@ -480,7 +787,7 @@ function update() {
       a.alive = false;
       score += 100;
       killsForCoin++;
-      if (killsForCoin >= 5) { killsForCoin = 0; coins++; saveProgress(); }
+      if (killsForCoin >= 5) { killsForCoin = 0; addCoins(1); }
       burst(a.x, a.y, ['#ff4d6d', '#ffb3c1', '#ffe14d', '#ffffff'], 40, 6);
     }
     for (const eb of enemyBullets) {
@@ -498,6 +805,7 @@ function update() {
       if (!webHits(a)) continue;
       if (a.lastWeb && now - a.lastWeb < 1000) continue;
       a.lastWeb = now;
+      if (shielded(a)) { burst(a.x, a.y, ['#9fe8ff', '#ffffff'], 6, 3); continue; }
       if (a.boss || a.robot || a.red) {
         a.hp--;
         burst(a.x, a.y, ['#ffd700', '#ffffff'], 8, 3);
@@ -506,7 +814,7 @@ function update() {
       a.alive = false;
       score += 100;
       killsForCoin++;
-      if (killsForCoin >= 5) { killsForCoin = 0; coins++; saveProgress(); }
+      if (killsForCoin >= 5) { killsForCoin = 0; addCoins(1); }
       burst(a.x, a.y, ['#ffd700', '#ffffff'], 30, 6);
     }
   }
@@ -532,7 +840,8 @@ function update() {
       b.dist = (b.dist || 0) + Math.hypot(b.vx, b.vy);
       if (b.dist >= b.nextSplit && bullets.length < 60) {
         b.gone = true;
-        stunUntil = performance.now() + 2000;
+        stunUntil = performance.now() + (owned.splitUp ? 500 : 2000);
+        stunIsFreeze = false;
         const sp = Math.hypot(b.vx, b.vy), a0 = Math.atan2(b.vy, b.vx);
         for (const da of [-0.35, 0.35]) {
           bullets.push({ x: b.x, y: b.y, vx: Math.cos(a0 + da) * sp, vy: Math.sin(a0 + da) * sp, kind: 'bullet', div: true, dist: 0, nextSplit: b.nextSplit });
@@ -542,6 +851,7 @@ function update() {
     if (b.rot !== undefined) b.rot += 0.2;
     for (const a of aliens) {
       if (a.alive && Math.abs(b.x - a.x) < (a.boss ? 50 : 24) && Math.abs(b.y - a.y) < (a.boss ? 42 : 18)) {
+        if (shielded(a)) { b.dead = true; burst(b.x, b.y, ['#9fe8ff', '#ffffff'], 6, 3); break; }
         if (a.boss || a.robot || a.red) {
           a.hp--;
           burst(b.x, b.y, ['#ffd700', '#ffffff', '#c77dff'], 14, 4);
@@ -551,7 +861,7 @@ function update() {
         b.dead = true;
         score += 100;
         killsForCoin++;
-        if (killsForCoin >= 5) { killsForCoin = 0; coins++; saveProgress(); }
+        if (killsForCoin >= 5) { killsForCoin = 0; addCoins(1); }
         burst(a.x, a.y, ['#ff4d6d', '#ffb3c1', '#ffe14d', '#ffffff'], 40, 6);
         break;
       }
@@ -570,10 +880,11 @@ function update() {
   bullets = bullets.filter(b => !b.dead && !b.gone && b.x > -10 && b.x < W + 10 && b.y > -10 && b.y < H + 10);
 
   // Balas enemigas
+  const ebSlow = equippedCharm === 'charm_corazonhielo' ? 0.8 : 1;
   for (const eb of enemyBullets) {
-    eb.x += eb.vx || 0;
+    eb.x += (eb.vx || 0) * ebSlow;
     if (eb.zig) eb.x = eb.zx + Math.sin(eb.y * 0.05 + eb.zt) * 90;
-    eb.y += eb.vy;
+    eb.y += eb.vy * ebSlow;
     if (eb.split && !eb.done && eb.y >= eb.splitY) {
       eb.done = true;
       eb.dead = true;
@@ -582,11 +893,15 @@ function update() {
       }
       continue;
     }
-    if (!superW.active && performance.now() >= shieldUntil && Math.abs(eb.x - player.x) < 18 && Math.abs(eb.y - player.y) < 20) {
+    if (!superW.active && performance.now() >= shieldUntil && Math.abs(eb.x - player.x) < (eb.w || 18) && Math.abs(eb.y - player.y) < 20) {
       eb.dead = true;
-      lives--;
+      lives -= (eb.dmg || 1);
+      if (eb.freeze && equippedCharm !== 'charm_corazonhielo' && performance.now() >= stunUntil) {
+        stunUntil = performance.now() + (eb.freezeMs || 5000);
+        stunIsFreeze = true;
+      }
       player.shake = 12;
-      burst(player.x, player.y, ['#3cf', '#ffffff', '#ffff88'], 40, 7);
+      burst(player.x, player.y, eb.freeze ? ['#aef5ff', '#ffffff'] : ['#3cf', '#ffffff', '#ffff88'], 40, 7);
       if (lives <= 0) {
         state = 'lost';
         lostAt = performance.now();
@@ -598,32 +913,137 @@ function update() {
   enemyBullets = enemyBullets.filter(eb => !eb.dead && eb.y < H + 10 && eb.x > -20 && eb.x < W + 20);
 
   for (const a of aliens) {
-    if (a.boss && a.alive && !a.angry && a.hp <= a.maxHp / 2) {
+    if (a.boss && a.alive && !a.angry && !a.glitch && a.hp <= a.maxHp / 2) {
       a.angry = true;
-      angryName = a.name || 'JEFE';
+      angryName = a.name || T('boss_fallback');
+      angryCustomMsg = a.cryon ? T('cryon_angry_msg') : null;
       angryBannerT = 150;
     }
   }
-  const bossNow = aliens.some(a => a.boss && !a.magmor && !a.spider && a.alive);
-  if (bossHadBoss && !bossNow) { coins += 3; saveProgress(); msg = '+3 monedas: CYBORG derrotado'; msgT = 150; }
+  const bossNow = aliens.some(a => a.boss && !a.magmor && !a.spider && !a.oblivion && !a.glitch && !a.cryon && a.alive);
+  if (bossHadBoss && !bossNow) { addCoins(3); msg = T('msg_cyborg_dead'); msgT = 150; }
   bossHadBoss = bossNow;
   const magNow = aliens.some(a => a.magmor && a.alive);
-  if (magHadBoss && !magNow) { coins += 10; saveProgress(); msg = '+10 monedas: MAGMOR derrotado'; msgT = 150; }
+  if (magHadBoss && !magNow) { addCoins(10); msg = T('msg_magmor_dead'); msgT = 150; }
   magHadBoss = magNow;
+  const oblNow = aliens.some(a => a.oblivion && a.alive);
+  if (oblHadBoss && !oblNow) {
+    addCoins(100);
+    if (!upg.oblDefeated) { upg.oblDefeated = true; owned.onda = true; }
+    saveProgress();
+    msg = T('msg_oblivion_dead'); msgT = 150;
+    if (currentLevel() >= 20 && equippedCharm === 'charm_error404') {
+      spawnGlitch();
+    } else {
+      for (const a of aliens) a.alive = false;
+    }
+  }
+  oblHadBoss = oblNow;
+  const glitchAlien = aliens.find(a => a.glitch);
+  const glitchNow = !!(glitchAlien && glitchAlien.alive);
+  if (glitchWasAlive && !glitchNow && glitchAlien) {
+    if (glitchAlien.phase === 1) {
+      glitchAlien.alive = true;
+      glitchAlien.phase = 2;
+      glitchAlien.hp = 200;
+      glitchAlien.maxHp = 200;
+      glitchAlien.angry = true;
+      msg = T('msg_glitch_phase2');
+      msgT = 150;
+      glitchRays = [];
+      shockwaves = [];
+    } else {
+      upg.glitchDefeated = true;
+      owned.glitch = true;
+      saveProgress();
+      msg = T('msg_glitch_defeated');
+      msgT = 150;
+    }
+  }
+  glitchWasAlive = aliens.some(a => a.glitch && a.alive);
+  const cryonNow = aliens.some(a => a.cryon && a.alive);
+  if (cryonHadBoss && !cryonNow) {
+    addCoins(60);
+    upg.cryonDefeated = true;
+    if (!upg.cryonCharmUnlocked && Math.random() < 0.3) { upg.cryonCharmUnlocked = true; }
+    saveProgress();
+    msg = T('msg_cryon_dead'); msgT = 150;
+    for (const a of aliens) a.alive = false;
+  }
+  cryonHadBoss = cryonNow;
   if (score >= nextBossScore) {
     nextBossScore += 500;
     levelBannerT = 150;
+    if (equippedCharm === 'charm_botiquin') lives = Math.min(lives + 1, 3 + upg.lives);
     if (superW.waitingLevel) { superW.waitingLevel = false; superW.readyAt = performance.now() + LASER_COOL_MS; }
     if (currentLevel() >= 5) { upg.reached5 = true; if (currentLevel() >= 8) upg.reached7 = true; saveProgress(); }
+    if (currentLevel() >= 7) { owned.heal = true; owned.rubber = true; }
     if (currentLevel() >= 7 && !upg.shopW) { upg.shopW = true; saveProgress(); }
     if (currentLevel() >= 10 && !upg.reached10) { upg.reached10 = true; owned.split = true; saveProgress(); }
     if (currentLevel() > (upg.maxLevel || 0)) { upg.maxLevel = currentLevel(); saveProgress(); }
     if (currentLevel() >= 11 && !upg.reached11) { upg.reached11 = true; saveProgress(); }
-    if (currentLevel() >= 5 && !owned.laser) { owned.laser = true; saveProgress(); msg = '¡Desbloqueaste el LÁSER!'; msgT = 150; }
+    if (currentLevel() >= 5 && !owned.laser) { owned.laser = true; saveProgress(); msg = T('msg_laser_unlocked'); msgT = 150; }
     if (Math.floor(score / 500) + 1 === 5) spawnBoss();
     if (Math.floor(score / 500) + 1 === 10) spawnMagmor();
     if (Math.floor(score / 500) + 1 === 15) spawnSpider();
+    if (Math.floor(score / 500) + 1 === 20) spawnOblivion();
+    if (Math.floor(score / 500) + 1 === 25) spawnCryon();
   }
+  for (const wv of shockwaves) {
+    wv.r += wv.speed;
+    if (!wv.hit && Math.abs(Math.hypot(player.x - wv.x, player.y - wv.y) - wv.r) < 12) {
+      let diff = Math.atan2(player.y - wv.y, player.x - wv.x) - wv.gap;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      if (Math.abs(diff) > wv.half && !superW.active && performance.now() >= shieldUntil) {
+        wv.hit = true;
+        lives--;
+        player.shake = 12;
+        burst(player.x, player.y, ['#c77dff', '#ffffff'], 30, 6);
+        if (lives <= 0) { state = 'lost'; saveRecord(); }
+      }
+    }
+  }
+  shockwaves = shockwaves.filter(wv => wv.r < 800);
+
+  for (const r of glitchRays) {
+    r.t += 0.016;
+    if (!r.hit && r.t >= 1 && r.t < 1.25 && !superW.active && performance.now() >= shieldUntil) {
+      const ex = r.ox + Math.cos(r.angle) * r.len, ey = r.oy + Math.sin(r.angle) * r.len;
+      if (pointSegDist(player.x, player.y, r.ox, r.oy, ex, ey) < 16) {
+        r.hit = true;
+        lives -= 3;
+        player.shake = 16;
+        burst(player.x, player.y, ['#ff2a2a', '#ffe14d', '#ffffff'], 40, 7);
+        if (lives <= 0) { state = 'lost'; lostAt = performance.now(); saveRecord(); }
+      }
+    }
+  }
+  glitchRays = glitchRays.filter(r => r.t < 1.3);
+
+  for (const w of playerWaves) {
+    w.x += w.vx;
+    w.y += w.vy;
+    w.r += 1.6;
+    for (const a of aliens) {
+      if (!a.alive || w.hit.includes(a)) continue;
+      if (Math.hypot(a.x - w.x, a.y - w.y) < w.r + (a.boss ? 40 : 18)) {
+        w.hit.push(a);
+        if (shielded(a)) { burst(a.x, a.y, ['#9fe8ff', '#ffffff'], 6, 3); continue; }
+        if (a.boss || a.robot || a.red) {
+          a.hp -= 3;
+          burst(a.x, a.y, ['#7fe3ff', '#ffffff'], 8, 3);
+          if (a.hp > 0) continue;
+        }
+        a.alive = false;
+        score += 100;
+        killsForCoin++;
+        if (killsForCoin >= 5) { killsForCoin = 0; addCoins(1); }
+        burst(a.x, a.y, ['#7fe3ff', '#ffffff', '#ffffff'], 30, 6);
+      }
+    }
+  }
+  playerWaves = playerWaves.filter(w => w.r < 1000);
+
   if (aliens.every(a => !a.alive)) aliens = spawnWave();
 }
 
@@ -705,8 +1125,66 @@ function drawLavaBg() {
   }
 }
 
+function drawCorruptionOverlay() {
+  ctx.save();
+  for (let i = 0; i < 5; i++) {
+    if (Math.random() < 0.55) continue;
+    const y = Math.random() * H;
+    const h = 2 + Math.random() * 6;
+    const dx = (Math.random() - 0.5) * 24;
+    ctx.globalAlpha = 0.3 + Math.random() * 0.25;
+    ctx.fillStyle = Math.random() < 0.5 ? '#ff2a6d' : '#00e5ff';
+    ctx.fillRect(dx, y, W, h);
+  }
+  ctx.restore();
+}
+
+function drawFrostBg() {
+  const t = performance.now() / 1000;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#040d1c');
+  g.addColorStop(0.55, '#0a2440');
+  g.addColorStop(1, '#123a5e');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(180, 230, 255, 0.18)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    const x0 = (i * 173 + 60) % W;
+    ctx.beginPath();
+    ctx.moveTo(x0, -20);
+    ctx.lineTo(x0 + Math.sin(t * 0.3 + i) * 30, H / 2);
+    ctx.lineTo(x0 + Math.sin(t * 0.3 + i) * 10, H + 20);
+    ctx.stroke();
+  }
+  ctx.restore();
+  for (let i = 0; i < 70; i++) {
+    const speed = 20 + (i % 5) * 10;
+    const x = (i * 61.3 + Math.sin(t * 0.6 + i) * 20) % W;
+    const y = (i * 41.1 + t * speed) % H;
+    const r = 0.8 + (i % 4) * 0.6;
+    ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.25 + (i % 3) * 0.2) + ')';
+    ctx.shadowColor = '#aef5ff';
+    ctx.shadowBlur = 4;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+}
+
 function drawBg() {
   const lvl = currentLevel();
+  if (lvl >= 25 && aliens.some(a => a.cryon && a.alive)) {
+    drawFrostBg();
+    return;
+  }
+  if (lvl >= 20) {
+    drawOblivionBg();
+    if (aliens.some(a => (a.oblivion && a.angry && equippedCharm === 'charm_error404') || a.glitch)) drawCorruptionOverlay();
+    return;
+  }
   if (lvl >= 15) { drawWebBg(); return; }
   if (lvl >= 10) { drawLavaBg(); return; }
   if (lvl >= 5) { drawMetalBg(); return; }
@@ -1068,6 +1546,49 @@ function drawEnemyBullets() {
   ctx.fillStyle = '#ff8fa3';
   for (const eb of enemyBullets) {
     ctx.beginPath();
+    if (eb.wide) {
+      ctx.fillStyle = '#b84dff';
+      ctx.shadowColor = '#b84dff';
+      ctx.beginPath();
+      ctx.ellipse(eb.x, eb.y, eb.w, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff8fa3';
+      ctx.shadowColor = '#ff3d6e';
+      continue;
+    }
+    if (eb.glacier) {
+      ctx.save();
+      ctx.translate(eb.x, eb.y);
+      ctx.rotate((eb.rot || 0) + performance.now() / 400);
+      ctx.shadowColor = '#aef5ff';
+      ctx.shadowBlur = 10;
+      const g = ctx.createLinearGradient(-6, -9, 6, 9);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(1, '#5fc7ff');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, -9); ctx.lineTo(6, -2); ctx.lineTo(4, 9); ctx.lineTo(-4, 9); ctx.lineTo(-6, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#ff8fa3';
+      ctx.shadowColor = '#ff3d6e';
+      continue;
+    }
+    if (eb.ice) {
+      ctx.save();
+      ctx.fillStyle = '#d8faff';
+      ctx.shadowColor = '#aef5ff';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(eb.x, eb.y - 6); ctx.lineTo(eb.x + 4, eb.y); ctx.lineTo(eb.x, eb.y + 6); ctx.lineTo(eb.x - 4, eb.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#ff8fa3';
+      ctx.shadowColor = '#ff3d6e';
+      continue;
+    }
     ctx.ellipse(eb.x, eb.y, 3, 7, 0, 0, Math.PI * 2);
     ctx.fill();
   }
@@ -1092,17 +1613,17 @@ function drawHUD() {
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ff7a9a';
-  ctx.fillText('VIDAS ' + '♥'.repeat(Math.max(lives, 0)), 14, 26);
+  ctx.fillText(T('lives') + '♥'.repeat(Math.max(lives, 0)), 14, 26);
   ctx.font = '14px Courier New';
   ctx.fillStyle = '#ffd966';
-  ctx.fillText('MONEDAS ' + coins + '  (' + killsForCoin + '/5)', 14, 46);
+  ctx.fillText(T('coins') + coins + '  (' + killsForCoin + '/5)', 14, 46);
   ctx.font = 'bold 18px Courier New';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffe14d';
-  ctx.fillText('NIVEL ' + (Math.floor(score / 500) + 1) + '   MEJOR ' + Math.max(record, Math.floor(score / 500) + 1), W / 2, 26);
+  ctx.fillText(T('level') + (Math.floor(score / 500) + 1) + '   ' + T('best') + Math.max(record, Math.floor(score / 500) + 1), W / 2, 26);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#7fe3ff';
-  ctx.fillText('ALIENS ' + aliens.filter(a => a.alive).length, W - 14, 26);
+  ctx.fillText(T('aliens') + aliens.filter(a => a.alive).length, W - 14, 26);
 }
 
 function drawOverlay() {
@@ -1114,37 +1635,89 @@ function drawOverlay() {
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 42px Courier New';
-  ctx.fillText('PERDISTE', W / 2, H / 2 - 10);
+  ctx.fillText(T('you_lost'), W / 2, H / 2 - 10);
   ctx.shadowBlur = 0;
   ctx.font = '18px Courier New';
   ctx.fillStyle = '#c8d0f5';
-  ctx.fillText('Nivel: ' + (Math.floor(score / 500) + 1) + '   Mejor: ' + Math.max(record, Math.floor(score / 500) + 1), W / 2, H / 2 + 20);
+  ctx.fillText(T('level_colon') + (Math.floor(score / 500) + 1) + T('best_colon') + Math.max(record, Math.floor(score / 500) + 1), W / 2, H / 2 + 20);
   ctx.font = '14px Courier New';
-  if (!touchMode) ctx.fillText('También: R jugar de nuevo  ·  Esc menú', W / 2, 380);
+  if (!touchMode) ctx.fillText(T('also_pc'), W / 2, 380);
   ctx.restore();
-  drawButton(BTN_AGAIN, 'DE NUEVO', '#2e7d4f');
-  drawButton(BTN_LOSTMENU, 'MENÚ', '#3d8aff');
+  drawButton(BTN_AGAIN, T('again'), '#2e7d4f');
+  drawButton(BTN_LOSTMENU, T('menu'), '#3d8aff');
 }
 
 function drawButton(r, label, color) {
+  const c = Math.min(14, r.w * 0.12); // puntas laterales de hexágono
+  // contorno hexagonal, en "inset" para el marco interior
+  const hexPath = (ins) => {
+    const x0 = r.x + ins, y0 = r.y + ins, x1 = r.x + r.w - ins, y1 = r.y + r.h - ins;
+    const cc = c - ins * 0.6;
+    const my = (y0 + y1) / 2;
+    ctx.beginPath();
+    ctx.moveTo(x0 + cc, y0);
+    ctx.lineTo(x1 - cc, y0);
+    ctx.lineTo(x1, my);
+    ctx.lineTo(x1 - cc, y1);
+    ctx.lineTo(x0 + cc, y1);
+    ctx.lineTo(x0, my);
+    ctx.closePath();
+  };
   ctx.save();
-  const g = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-  g.addColorStop(0, color);
-  g.addColorStop(1, '#3a1060');
+  // fondo metálico oscuro
+  const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+  g.addColorStop(0, 'rgba(28, 14, 52, 0.96)');
+  g.addColorStop(0.5, 'rgba(10, 5, 22, 0.96)');
+  g.addColorStop(1, 'rgba(4, 2, 12, 0.96)');
+  hexPath(0);
   ctx.fillStyle = g;
+  ctx.fill();
+  // resplandor del color, desde arriba
+  const tint = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+  tint.addColorStop(0, color + '77');
+  tint.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  hexPath(0);
+  ctx.fillStyle = tint;
+  ctx.fill();
+  // borde exterior de neón
   ctx.shadowColor = color;
   ctx.shadowBlur = 18;
-  ctx.beginPath();
-  ctx.roundRect(r.x, r.y, r.w, r.h, 12);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  hexPath(0);
   ctx.stroke();
+  // marco interior fino
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 1;
+  hexPath(4);
+  ctx.stroke();
+  // muescas de tecnología arriba y abajo
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  const cx = r.x + r.w / 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 10, r.y); ctx.lineTo(cx - 6, r.y - 4); ctx.lineTo(cx + 6, r.y - 4); ctx.lineTo(cx + 10, r.y);
+  ctx.moveTo(cx - 10, r.y + r.h); ctx.lineTo(cx - 6, r.y + r.h + 4); ctx.lineTo(cx + 6, r.y + r.h + 4); ctx.lineTo(cx + 10, r.y + r.h);
+  ctx.stroke();
+  // destellos en las puntas
   ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 10;
+  for (const px of [r.x, r.x + r.w]) {
+    ctx.beginPath();
+    ctx.arc(px, r.y + r.h / 2, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // texto con brillo
+  ctx.shadowBlur = 12;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = (r.h < 40 ? 'bold 14px' : 'bold 26px') + ' Courier New';
+  ctx.font = (r.h < 40 ? 'bold 13px' : 'bold 22px') + ' Orbitron, Courier New';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+  ctx.strokeText(label, r.x + r.w / 2, r.y + r.h / 2 + 1);
   ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1);
   ctx.restore();
 }
@@ -1187,7 +1760,7 @@ function drawTitle() {
   ctx.shadowBlur = 10;
   ctx.font = '16px Courier New';
   ctx.fillStyle = '#ffe14d';
-  ctx.fillText('— defendé la galaxia —', 0, 32);
+  ctx.fillText(T('intro_sub'), 0, 32);
   ctx.restore();
 }
 
@@ -1201,7 +1774,7 @@ function drawNameOverlay() {
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 30px Courier New';
-  ctx.fillText('Ingresá tu nombre', W / 2, 190);
+  ctx.fillText(T('enter_name'), W / 2, 190);
   ctx.shadowBlur = 0;
   ctx.strokeStyle = '#7fe3ff';
   ctx.lineWidth = 2;
@@ -1215,7 +1788,7 @@ function drawNameOverlay() {
   ctx.fillText(nameBuf + cursor, W / 2, 260);
   ctx.font = '15px Courier New';
   ctx.fillStyle = '#9aa6d6';
-  ctx.fillText('Enter para confirmar · Esc para cancelar · máx. 12 letras', W / 2, 320);
+  ctx.fillText(T('name_hint'), W / 2, 320);
   ctx.restore();
 }
 
@@ -1228,21 +1801,39 @@ function drawConfirmOverlay() {
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 26px Courier New';
-  ctx.fillText('¿ESTÁS SUPER DUPER SEGURO?', W / 2, 200);
+  ctx.fillText(T('sure_title'), W / 2, 200);
   ctx.shadowBlur = 0;
   ctx.font = '16px Courier New';
   ctx.fillStyle = '#ffd0dc';
-  ctx.fillText('Se borra TODO: récord, monedas, naves y nombre.', W / 2, 240);
-  ctx.fillText('No se puede deshacer.', W / 2, 266);
+  ctx.fillText(T('sure_l1'), W / 2, 240);
+  ctx.fillText(T('sure_l2'), W / 2, 266);
   ctx.restore();
-  drawButton(BTN_YES, 'SÍ, BORRAR', '#c0392b');
-  drawButton(BTN_NO, 'NO', '#3d8aff');
+  drawButton(BTN_YES, T('yes_delete'), '#c0392b');
+  drawButton(BTN_NO, T('no'), '#3d8aff');
+}
+
+// Anillo de energía giratorio detrás de cada jefe: los hace ver más épicos
+function drawBossAura(color, radius) {
+  const t = performance.now() / 1000;
+  ctx.save();
+  ctx.globalAlpha = 0.55 + 0.15 * Math.sin(t * 3);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([12, 9]);
+  ctx.lineDashOffset = -t * 50;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 22;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawBoss(a) {
   ctx.save();
   ctx.translate(a.x, a.y);
-  ctx.scale(2.2, 2.2);
+  drawBossAura(a.angry ? '#ff2a2a' : '#c77dff', 54);
+  ctx.scale(2.5, 2.5);
   const leg = Math.sin(a.t * 3) * 3;
   ctx.strokeStyle = '#7b2fbf';
   ctx.lineWidth = 3;
@@ -1256,6 +1847,18 @@ function drawBoss(a) {
   ctx.fillStyle = '#ffd700';
   ctx.beginPath(); ctx.moveTo(-14, -10); ctx.lineTo(-22, -26); ctx.lineTo(-6, -14); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(14, -10); ctx.lineTo(22, -26); ctx.lineTo(6, -14); ctx.closePath(); ctx.fill();
+  // corona de púas: más imponente
+  ctx.shadowColor = '#ffd700';
+  ctx.shadowBlur = 10;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 5 - 2, -14);
+    ctx.lineTo(i * 6, -14 - (10 + Math.abs(i) * 2));
+    ctx.lineTo(i * 5 + 2, -14);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
   const bg = ctx.createRadialGradient(-5, -6, 2, 0, 0, 22);
   bg.addColorStop(0, '#e0b0ff');
   bg.addColorStop(0.5, '#7b2fbf');
@@ -1310,7 +1913,7 @@ function drawAmmo() {
     const frac = 1 - left / (RELOAD_MS / 1000);
     ctx.font = 'bold 16px Courier New';
     ctx.fillStyle = '#ffd966';
-    ctx.fillText('RECARGANDO... ' + left.toFixed(1) + 's', W / 2, H - 24);
+    ctx.fillText(T('reloading') + left.toFixed(1) + 's', W / 2, H - 24);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
     ctx.fillRect(W / 2 - 100, H - 16, 200, 6);
     ctx.fillStyle = '#ffd966';
@@ -1318,8 +1921,8 @@ function drawAmmo() {
   } else {
     ctx.font = 'bold 16px Courier New';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('MUNICIÓN', W / 2, H - 24);
-    for (let i = 0; i < MAG; i++) {
+    ctx.fillText(T('ammo'), W / 2, H - 24);
+    for (let i = 0; i < magCapacity(); i++) {
       ctx.fillStyle = i < player.ammo ? '#ffe14d' : 'rgba(255, 255, 255, 0.15)';
       ctx.beginPath();
       ctx.arc(W / 2 - 44 + i * 22, H - 10, 6, 0, Math.PI * 2);
@@ -1380,6 +1983,8 @@ function drawSuperHUD() {
   ctx.restore();
 }
 
+function shielded(a) { return !!(a.shieldUntil && performance.now() < a.shieldUntil); }
+
 function pointSegDist(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1, dy = y2 - y1;
   const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)));
@@ -1388,6 +1993,15 @@ function pointSegDist(px, py, x1, y1, x2, y2) {
 
 function tryActivateLaser() {
   const now = performance.now();
+  if (equippedWeapon() === 'onda') {
+    if (ondaMode || player.ammo <= 0 || player.reloadUntil > 0) return;
+    if (now < ondaReady) return;
+    ondaMode = true;
+    ondaLevel = currentLevel();
+    ondaReady = now + (owned.ondaUp ? 45000 : 75000);
+    burst(player.x, player.y, ['#7fe3ff', '#ffffff'], 20, 5);
+    return;
+  }
   if (equippedWeapon() === 'split') {
     if (splitArmed || now < splitReady) return;
     splitArmed = true;
@@ -1397,9 +2011,9 @@ function tryActivateLaser() {
     return;
   }
   if (equippedWeapon() === 'heal') {
-    if (performance.now() < healReady || currentLevel() < healLevel + 6) return;
-    lives = Math.min(lives + 3, 3 + upg.lives);
-    healReady = performance.now() + 30000;
+    if (performance.now() < healReady || currentLevel() < healLevel + 1) return;
+    lives = Math.min(lives + 5, 3 + upg.lives);
+    healReady = performance.now() + 50000;
     healLevel = currentLevel();
     if (owned.healUp) shieldUntil = performance.now() + 5000;
     playHeal();
@@ -1415,6 +2029,14 @@ function tryActivateLaser() {
     burst(player.x, player.y, ['#ff8fd0', '#ffffff'], 20, 5);
     return;
   }
+  if (equippedWeapon() === 'glitch') {
+    if (now < glitchReady || currentLevel() < glitchLevel + 3) return;
+    glitchifyLevel();
+    glitchReady = now + 50000;
+    glitchLevel = currentLevel();
+    burst(player.x, player.y, ['#ff2a6d', '#00e5ff', '#ffffff'], 30, 6);
+    return;
+  }
   if (equippedWeapon() === 'admin') {
     for (const a of aliens) {
       if (!a.alive) continue;
@@ -1422,7 +2044,7 @@ function tryActivateLaser() {
       score += 100;
       burst(a.x, a.y, ['#ffd700', '#ffffff', '#ff4dd2'], 40, 8);
     }
-    msg = 'ARMA DE ADMIN'; msgT = 90;
+    msg = T('msg_admin_weapon'); msgT = 90;
     playAdmin();
     return;
   }
@@ -1439,38 +2061,69 @@ function checkCombo() {
 
 function shopItems() {
   if (shopTab === 0) return shopItemsAll();
+  if (shopTab === 3) return shopItemsAll();
   return shopItemsAll().filter(i => shopTab === 2 ? i.kind === 'upgrade' : i.kind !== 'upgrade');
 }
 
 function shopItemsAll() {
   if (shopTab === 0) {
-    return SHIP_LIST.filter(k => !owned[k]).map(k => ({ kind: 'ship', key: k, name: SHIP_NAMES[k], d1: SHIP_DESC[k][0], d2: SHIP_DESC[k][1], price: SHIP_PRICE[k] }));
+    return SHIP_LIST.filter(k => !owned[k]).map(k => ({ kind: 'ship', key: k, name: SHIP_NAME(k), d1: SHIP_DESC_ARR(k)[0], d2: SHIP_DESC_ARR(k)[1], price: SHIP_PRICE[k] }));
   }
-  return [{ kind: 'weapon', key: 'laser', name: 'CAÑÓN LÁSER', d1: (touchMode ? 'Botón SÚPER' : 'Click izq + der + central') + ': rayo de 5 segundos.', d2: 'Quita 1 vida/s, sos invencible y no te movés. Recarga 15 s.', price: LASER_PRICE }, { kind: 'weapon', key: 'heal', name: 'CURACIÓN', d1: 'Activa: ' + (touchMode ? 'botón SÚPER' : 'click izq + der + central') + '. Cura 3 vidas.', d2: 'Recarga 30 s. Cuesta 10 monedas.', price: 10 }, { kind: 'weapon', key: 'rubber', name: 'MUNICIÓN DE GOMA', d1: 'Tu próxima bala rebota hasta 2 veces.', d2: 'Recarga 10 s. Cuesta 10 monedas.', price: 10 }, { kind: 'weapon', key: 'split', name: 'BALA DIVISORA', d1: 'Activa: la próxima bala se divide en 2.', d2: 'Se desbloquea al llegar al nivel 10. Recarga 20 s.', price: 0 }, { kind: 'upgrade', key: 'laserUp', base: 'laser', req: 11, name: 'MEJORA LÁSER', d1: 'El láser quita 2 de vida por segundo.', d2: 'Desde el nivel 11. Cuesta 50 monedas.', price: 50 }, { kind: 'upgrade', key: 'healUp', base: 'heal', req: 12, name: 'MEJORA CURACIÓN', d1: 'Al curarte, escudo 5 s sin daño.', d2: 'Desde el nivel 12. Cuesta 50 monedas.', price: 50 }, { kind: 'upgrade', key: 'rubberUp', base: 'rubber', req: 13, name: 'MEJORA GOMA', d1: 'Cada rebote suelta 4 balas normales.', d2: 'Desde el nivel 13. Cuesta 50 monedas.', price: 50 }, { kind: 'upgrade', key: 'splitUp', base: 'split', req: 14, name: 'MEJORA DIVISORA', d1: 'La bala divisora se recarga cada 13 segundos.', d2: 'Desde el nivel 14. Cuesta 50 monedas.', price: 50 }];
+  if (shopTab === 3) {
+    return CHARM_LIST.map(k => ({ kind: 'charm', key: k, name: T(k + '_name'), d1: T(k + '_d1'), d2: T(k + '_d2'), price: k === 'charm_corazonhielo' ? 0 : CHARM_PRICE }));
+  }
+  return [
+    { kind: 'weapon', key: 'laser', name: T('shop_laser_name'), d1: (touchMode ? T('shop_laser_d1_touch') : T('shop_laser_d1_pc')), d2: T('shop_laser_d2'), price: LASER_PRICE },
+    { kind: 'weapon', key: 'heal', name: T('shop_heal_name'), d1: (touchMode ? T('shop_heal_d1_touch') : T('shop_heal_d1_pc')), d2: T('shop_heal_d2'), price: 0 },
+    { kind: 'weapon', key: 'rubber', name: T('shop_rubber_name'), d1: T('shop_rubber_d1'), d2: T('shop_rubber_d2'), price: 0 },
+    { kind: 'weapon', key: 'split', name: T('shop_split_name'), d1: T('shop_split_d1'), d2: T('shop_split_d2'), price: 0 },
+    { kind: 'weapon', key: 'onda', name: T('shop_onda_name'), d1: T('shop_onda_d1'), d2: T('shop_onda_d2'), price: 0 },
+    { kind: 'weapon', key: 'glitch', name: T('shop_glitch_name'), d1: T('shop_glitch_d1'), d2: T('shop_glitch_d2'), price: 0 },
+    { kind: 'upgrade', key: 'laserUp', base: 'laser', req: 11, name: T('shop_laserUp_name'), d1: T('shop_laserUp_d1'), d2: T('shop_laserUp_d2'), price: 50 },
+    { kind: 'upgrade', key: 'healUp', base: 'heal', req: 12, name: T('shop_healUp_name'), d1: T('shop_healUp_d1'), d2: T('shop_healUp_d2'), price: 50 },
+    { kind: 'upgrade', key: 'rubberUp', base: 'rubber', req: 13, name: T('shop_rubberUp_name'), d1: T('shop_rubberUp_d1'), d2: T('shop_rubberUp_d2'), price: 50 },
+    { kind: 'upgrade', key: 'splitUp', base: 'split', req: 14, name: T('shop_splitUp_name'), d1: T('shop_splitUp_d1'), d2: T('shop_splitUp_d2'), price: 50 },
+    { kind: 'upgrade', key: 'ondaUp', base: 'onda', req: 23, name: T('shop_ondaUp_name'), d1: T('shop_ondaUp_d1'), d2: T('shop_ondaUp_d2'), price: 50 }
+  ];
 }
 
 function shopAction(item) {
+  if (item.kind === 'charm' && item.key === 'charm_corazonhielo' && !owned[item.key]) {
+    if (!upg.cryonCharmUnlocked) { msg = T('msg_defeat_cryon_first'); msgT = 150; return; }
+    owned[item.key] = true;
+    saveProgress();
+    setEquippedCharm(item.key);
+    msg = T('msg_bought')(item.name);
+    msgT = 150;
+    return;
+  }
   if (item.kind === 'upgrade' && !owned[item.key]) {
-    if ((upg.maxLevel || 0) < item.req) { msg = 'Se desbloquea al llegar al nivel ' + item.req; msgT = 150; return; }
-    if (!owned[item.base]) { msg = 'Primero comprá esa súper arma'; msgT = 150; return; }
+    if ((upg.maxLevel || 0) < item.req) { msg = T('msg_need_level') + item.req; msgT = 150; return; }
+    if (!owned[item.base]) { msg = T('msg_need_weapon_first'); msgT = 150; return; }
   }
   if (item.kind === 'weapon' && !owned[item.key]) {
-    if (item.key === 'laser') { msg = 'Se desbloquea al llegar al nivel 5'; msgT = 150; return; }
-    if (item.key === 'split') { msg = 'Se desbloquea al llegar al nivel 10'; msgT = 150; return; }
-    if (!upg.shopW) { msg = 'Disponible desde el nivel 7'; msgT = 150; return; }
+    if (item.key === 'laser') { msg = T('msg_need_level5'); msgT = 150; return; }
+    if (item.key === 'split') { msg = T('msg_need_level10'); msgT = 150; return; }
+    if (item.key === 'onda') { msg = T('msg_defeat_oblivion_first'); msgT = 150; return; }
+    if (item.key === 'glitch') { msg = T('msg_defeat_glitch_first'); msgT = 150; return; }
+    if (!upg.shopW) { msg = T('msg_from_level7'); msgT = 150; return; }
   }
   if (item.kind === 'ship' && owned[item.key]) {
     menuShip = SHIP_LIST.indexOf(item.key);
-    msg = 'Nave elegida: ' + item.name;
+    msg = T('msg_ship_chosen') + item.name;
+  } else if (item.kind === 'charm' && owned[item.key]) {
+    if (equippedCharm === item.key) { setEquippedCharm(null); msg = T('msg_charm_unequipped'); }
+    else { setEquippedCharm(item.key); msg = T('msg_charm_equipped')(item.name); }
   } else if (owned[item.key]) {
-    msg = 'Ya la tenés';
+    msg = T('msg_already_have');
   } else if (coins < item.price) {
-    msg = 'Te faltan monedas';
+    msg = T('msg_need_coins');
   } else {
     coins -= item.price;
     owned[item.key] = true;
     saveProgress();
-    msg = '¡' + item.name + ' comprada!';
+    msg = T('msg_bought')(item.name);
+    if (item.kind === 'charm') setEquippedCharm(item.key);
   }
   msgT = 150;
 }
@@ -1480,9 +2133,12 @@ function shopClick(p) {
   if (inRect(p, BTN_TAB_SHIPS)) { shopTab = 0; msg = ''; msgT = 0; return; }
   if (inRect(p, BTN_TAB_WEAPONS)) { shopTab = 1; msg = ''; msgT = 0; return; }
   if (inRect(p, BTN_TAB_UPG)) { shopTab = 2; msg = ''; msgT = 0; return; }
+  if (inRect(p, BTN_TAB_CHARMS)) { shopTab = 3; msg = ''; msgT = 0; return; }
   shopItems().forEach((it, i) => {
-    const by = 165 + i * 96 + 24 - shopScroll;
-    if (p.y >= 150 && p.y <= 432 && inRect(p, { x: 500, y: by, w: 130, h: 36 })) shopAction(it);
+    const y = 165 + i * 112 - shopScroll;
+    if (p.y < 150 || p.y > 432) return;
+    if (inRect(p, { x: 500, y: y + 24, w: 130, h: 36 })) shopAction(it);
+    else if (inRect(p, { x: 168, y: y + 42, w: 80, h: 30 })) openInfo(it, 'shop');
   });
 }
 
@@ -1494,22 +2150,23 @@ function drawShop() {
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 40px Courier New';
-  ctx.fillText('TIENDA', W / 2, 62);
+  ctx.fillText(T('shop_title'), W / 2, 62);
   ctx.shadowBlur = 0;
   ctx.font = 'bold 15px Courier New';
   ctx.fillStyle = '#ffd966';
-  ctx.fillText('MONEDAS ' + coins, W / 2, 92);
+  ctx.fillText(T('coins') + coins, W / 2, 92);
   ctx.restore();
-  drawButton(BTN_TAB_SHIPS, 'NAVES', shopTab === 0 ? '#ff3d8a' : '#3a3a6a');
-  drawButton(BTN_TAB_WEAPONS, 'SÚPER ARMAS', shopTab === 1 ? '#ff3d8a' : '#3a3a6a');
-  drawButton({ ...BTN_TAB_UPG, h: 39 }, 'MEJORAS DE SÚPER ARMAS', shopTab === 2 ? '#ff3d8a' : '#3a3a6a');
+  drawButton(BTN_TAB_SHIPS, T('tab_ships'), shopTab === 0 ? '#ff3d8a' : '#3a3a6a');
+  drawButton(BTN_TAB_WEAPONS, T('tab_weapons'), shopTab === 1 ? '#ff3d8a' : '#3a3a6a');
+  drawButton(BTN_TAB_UPG, T('tab_upg'), shopTab === 2 ? '#ff3d8a' : '#3a3a6a');
+  drawButton(BTN_TAB_CHARMS, T('tab_charms'), shopTab === 3 ? '#ff3d8a' : '#3a3a6a');
   shopScroll = clampShopScroll();
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 150, W, 282);
   ctx.clip();
   shopItems().forEach((it, i) => {
-    const y = 165 + i * 96 - shopScroll;
+    const y = 165 + i * 112 - shopScroll;
     ctx.save();
     ctx.fillStyle = 'rgba(20, 10, 50, 0.75)';
     ctx.strokeStyle = owned[it.key] ? '#3cff5a' : '#7fe3ff';
@@ -1523,19 +2180,20 @@ function drawShop() {
     ctx.font = 'bold 18px Courier New';
     ctx.fillStyle = it.key === 'spiderman' ? '#ffd700' : '#ffffff';
     ctx.fillText(it.name, 168, y + 30);
-    ctx.font = '13px Courier New';
-    ctx.fillStyle = '#9aa6d6';
-    ctx.fillText(it.d1, 168, y + 52);
-    ctx.fillText(it.d2, 168, y + 70);
     ctx.restore();
-    const isChosen = it.kind === 'ship' && menuShip === SHIP_LIST.indexOf(it.key);
+    drawButton({ x: 168, y: y + 42, w: 80, h: 30 }, T('info'), '#3d8aff');
+    const isChosen = (it.kind === 'ship' && menuShip === SHIP_LIST.indexOf(it.key)) || (it.kind === 'charm' && equippedCharm === it.key);
     let label;
-    if (owned[it.key]) label = isChosen ? 'ELEGIDA' : 'TENÉS';
-    else if (it.kind === 'upgrade') label = (upg.maxLevel || 0) < it.req ? 'NIVEL ' + it.req : !owned[it.base] ? 'FALTA ARMA' : 'COMPRAR (' + it.price + ')';
-    else if (it.kind !== 'weapon') label = 'COMPRAR (' + it.price + ')';
-    else if (it.key === 'laser') label = 'NIVEL 5';
-    else if (it.key === 'split') label = 'NIVEL 10';
-    else label = !upg.shopW ? 'NIVEL 7' : 'COMPRAR (' + it.price + ')';
+    if (it.kind === 'charm' && owned[it.key]) label = isChosen ? T('equipped') : T('equip');
+    else if (owned[it.key]) label = isChosen ? T('chosen') : T('owned');
+    else if (it.kind === 'upgrade') label = (upg.maxLevel || 0) < it.req ? T('level_n') + it.req : !owned[it.base] ? T('missing_weapon') : T('buy') + it.price + ')';
+    else if (it.kind === 'charm' && it.key === 'charm_corazonhielo') label = upg.cryonCharmUnlocked ? T('free') : T('defeat_cryon');
+    else if (it.kind !== 'weapon') label = T('buy') + it.price + ')';
+    else if (it.key === 'laser') label = T('level_n') + '5';
+    else if (it.key === 'split') label = T('level_n') + '10';
+    else if (it.key === 'onda') label = upg.oblDefeated ? T('free') : T('defeat_oblivion');
+    else if (it.key === 'glitch') label = upg.glitchDefeated ? T('free') : T('defeat_glitch');
+    else label = !upg.shopW ? T('level_n') + '7' : T('free');
     drawButton({ x: 500, y: y + 24, w: 130, h: 36 }, label, owned[it.key] ? '#2e7d4f' : '#ffb347');
   });
   if (msgT > 0) {
@@ -1547,13 +2205,86 @@ function drawShop() {
     ctx.restore();
   }
   ctx.restore();
-  if (shopItems().length === 0) { ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#9aa6d6'; ctx.font = '16px Courier New'; ctx.fillText('Todavía no tenés nada en esta sección', W / 2, 220); ctx.restore(); }
-  drawButton(BTN_BACK, 'VOLVER', '#3d8aff');
+  if (shopItems().length === 0) { ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#9aa6d6'; ctx.font = '16px Courier New'; ctx.fillText(T('empty_section'), W / 2, 220); ctx.restore(); }
+  drawButton(BTN_BACK, T('back'), '#3d8aff');
+}
+
+const DEMO_COLORS = {
+  laser: '#ff3d6e', laserUp: '#ff3d6e', heal: '#3cff5a', healUp: '#3cff5a',
+  rubber: '#ff8fd0', rubberUp: '#ff8fd0', split: '#ffd700', splitUp: '#ffd700',
+  onda: '#7fe3ff', ondaUp: '#7fe3ff', life: '#ff6b8b', double: '#ffe14d', triple: '#ffb347',
+  charm_botiquin: '#3cff5a', charm_municion: '#ffd700', charm_codicia: '#ffe14d', charm_error404: '#ff3d6e',
+  charm_corazonhielo: '#aef5ff',
+  glitch: '#ff2a6d'
+};
+
+function drawItemDemo(item, cx, cy, w, h) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx - w / 2, cy - h / 2, w, h);
+  ctx.clip();
+  const t = performance.now() / 1000;
+  if (SHIP_LIST.includes(item.key)) {
+    drawShipAt(cx, cy, -Math.PI / 2 + Math.sin(t * 1.4) * 0.3, item.key, 2.3);
+  } else {
+    const col = DEMO_COLORS[item.key] || '#7fe3ff';
+    for (let r = 0; r < 3; r++) {
+      const rad = 14 + ((t * 70 + r * 32) % 90);
+      ctx.globalAlpha = Math.max(0, 1 - rad / 90);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 10 + Math.sin(t * 4) * 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawInfoOverlay() {
+  if (infoReturn === 'shop') drawShop(); else drawUpgrades();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.strokeStyle = '#7fe3ff';
+  ctx.lineWidth = 2;
+  ctx.fillStyle = 'rgba(14, 10, 40, 0.95)';
+  ctx.beginPath();
+  ctx.roundRect(W / 2 - 280, 40, 560, 420, 16);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#7fe3ff';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = infoItem && infoItem.key === 'spiderman' ? '#ffd700' : '#ffffff';
+  ctx.font = 'bold 26px Courier New';
+  ctx.fillText(infoItem ? infoItem.name : '', W / 2, 78);
+  ctx.shadowBlur = 0;
+  if (infoItem) {
+    drawItemDemo(infoItem, W / 2, 190, 260, 170);
+    ctx.font = '15px Courier New';
+    ctx.fillStyle = '#c8d0f5';
+    wrapText(infoItem.d1, W / 2, 300, 460, 20);
+    wrapText(infoItem.d2, W / 2, 346, 460, 20);
+    ctx.font = '12px Courier New';
+    ctx.fillStyle = '#7a84a8';
+    ctx.fillText(T('demo_note'), W / 2, 400);
+  }
+  ctx.restore();
+  drawButton(BTN_INFO_BACK, T('back'), '#3d8aff');
 }
 
 let pausedAt = 0;
 let angryBannerT = 0;
 let angryName = 'CYBORG';
+let angryCustomMsg = null;
 let levelBannerT = 0;
 const BTN_RESUME = { x: W / 2 - 150, y: 230, w: 300, h: 54 };
 const BTN_MAIN = { x: W / 2 - 150, y: 300, w: 300, h: 54 };
@@ -1582,7 +2313,7 @@ function drawBanner() {
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 40px Courier New';
-  ctx.fillText('¡NIVEL ' + (Math.floor(score / 500) + 1) + '!', W / 2, H / 2 - 80);
+  ctx.fillText((lang === 'es' ? '¡' : '') + T('level_banner') + (Math.floor(score / 500) + 1) + '!', W / 2, H / 2 - 80);
   ctx.restore();
 }
 
@@ -1595,14 +2326,14 @@ function drawPauseOverlay() {
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 42px Courier New';
-  ctx.fillText('PAUSA', W / 2, 180);
+  ctx.fillText(T('pause'), W / 2, 180);
   ctx.shadowBlur = 0;
   ctx.font = '14px Courier New';
   ctx.fillStyle = '#9aa6d6';
-  if (!touchMode) ctx.fillText('Esc para continuar', W / 2, 400);
+  if (!touchMode) ctx.fillText(T('esc_continue'), W / 2, 400);
   ctx.restore();
-  drawButton(BTN_RESUME, 'CONTINUAR', '#2e7d4f');
-  drawButton(BTN_MAIN, 'MENÚ PRINCIPAL', '#c0392b');
+  drawButton(BTN_RESUME, T('continue_btn'), '#2e7d4f');
+  drawButton(BTN_MAIN, T('main_menu'), '#c0392b');
 }
 
 function currentLevel() {
@@ -1672,7 +2403,7 @@ const BTN_WR = { x: 566, y: 282, w: 44, h: 40 };
 let menuWeapon = 0;
 
 function weaponOptions() {
-  return [null].concat(['laser', 'heal', 'rubber', 'split'].filter(w => owned[w]), upg.admin ? ['admin'] : []);
+  return [null].concat(['laser', 'heal', 'rubber', 'split', 'onda', 'glitch'].filter(w => owned[w]), upg.admin ? ['admin'] : []);
 }
 
 function equippedWeapon() {
@@ -1709,28 +2440,28 @@ function upgradeCards() {
 
 function upgradeCardsAll() {
   return [
-    { key: 'life', name: '+1 VIDA', d1: 'Empezás cada partida con una vida más.', d2: 'Llevás ' + upg.lives + ' (máx. ' + maxLifeUpg() + '). Cuesta 10 monedas.', price: 10 },
-    { key: 'double', name: 'DOBLE BALA', d1: 'Cada disparo sale en dos balas.', d2: upg.reached7 ? 'Cuesta 15 monedas.' : 'Cuesta 15. Se desbloquea al completar el nivel 7.', price: 15 },
-    { key: 'triple', name: 'TRIPLE BALA', d1: 'Cada disparo sale en tres balas.', d2: upg.reached11 ? 'Cuesta 50 monedas.' : 'Cuesta 50. Se desbloquea al llegar al nivel 11.', price: 50 }
+    { key: 'life', name: T('upg_life_name'), d1: T('upg_life_d1'), d2: T('upg_life_d2')({ lives: upg.lives, max: maxLifeUpg() }), price: 10 },
+    { key: 'double', name: T('upg_double_name'), d1: T('upg_double_d1'), d2: upg.reached7 ? T('upg_double_d2') : T('upg_double_d2_locked'), price: 15 },
+    { key: 'triple', name: T('upg_triple_name'), d1: T('upg_triple_d1'), d2: upg.reached11 ? T('upg_triple_d2') : T('upg_triple_d2_locked'), price: 50 }
   ];
 }
 
 function upgradeAction(c) {
   if (c.key === 'life') {
-    if (upg.lives >= maxLifeUpg()) msg = 'Ya llegaste al máximo';
-    else if (coins < c.price) msg = 'Te faltan monedas';
-    else { coins -= c.price; upg.lives++; saveProgress(); msg = '¡Vida extra comprada!'; }
+    if (upg.lives >= maxLifeUpg()) msg = T('msg_already_max');
+    else if (coins < c.price) msg = T('msg_need_coins');
+    else { coins -= c.price; upg.lives++; saveProgress(); msg = T('msg_life_bought'); }
   } else {
     if (c.key === 'triple') {
-      if (!upg.reached11) msg = 'Se desbloquea al llegar al nivel 11';
-      else if (upg.triple) msg = 'Ya la tenés';
-      else if (coins < c.price) msg = 'Te faltan monedas';
-      else { coins -= c.price; upg.triple = true; saveProgress(); msg = '¡Triple bala comprada!'; }
+      if (!upg.reached11) msg = T('msg_need_level11');
+      else if (upg.triple) msg = T('msg_already_have');
+      else if (coins < c.price) msg = T('msg_need_coins');
+      else { coins -= c.price; upg.triple = true; saveProgress(); msg = T('msg_triple_bought'); }
     }
-    else if (!upg.reached7) msg = 'Se desbloquea al completar el nivel 7';
-    else if (upg.double) msg = 'Ya la tenés';
-    else if (coins < c.price) msg = 'Te faltan monedas';
-    else { coins -= c.price; upg.double = true; saveProgress(); msg = '¡Doble bala comprada!'; }
+    else if (!upg.reached7) msg = T('msg_need_level7_complete');
+    else if (upg.double) msg = T('msg_already_have');
+    else if (coins < c.price) msg = T('msg_need_coins');
+    else { coins -= c.price; upg.double = true; saveProgress(); msg = T('msg_double_bought'); }
   }
   msgT = 150;
 }
@@ -1738,7 +2469,9 @@ function upgradeAction(c) {
 function upgradeClick(p) {
   if (inRect(p, BTN_BACK)) { state = 'menu'; return; }
   upgradeCards().forEach((c, i) => {
-    if (inRect(p, { x: 500, y: 165 + i * 96 + 24, w: 130, h: 36 })) upgradeAction(c);
+    const y = 165 + i * 96;
+    if (inRect(p, { x: 500, y: y + 24, w: 130, h: 36 })) upgradeAction(c);
+    else if (inRect(p, { x: 168, y: y + 42, w: 80, h: 30 })) openInfo(c, 'upgrades');
   });
 }
 
@@ -1750,11 +2483,11 @@ function drawUpgrades() {
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 40px Courier New';
-  ctx.fillText('MEJORAS', W / 2, 62);
+  ctx.fillText(T('upgrades_title'), W / 2, 62);
   ctx.shadowBlur = 0;
   ctx.font = 'bold 15px Courier New';
   ctx.fillStyle = '#ffd966';
-  ctx.fillText('MONEDAS ' + coins, W / 2, 92);
+  ctx.fillText(T('coins') + coins, W / 2, 92);
   ctx.restore();
   upgradeCards().forEach((c, i) => {
     const y = 165 + i * 96;
@@ -1770,24 +2503,21 @@ function drawUpgrades() {
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 18px Courier New';
     ctx.fillText(c.name, 168, y + 30);
-    ctx.font = '13px Courier New';
-    ctx.fillStyle = '#9aa6d6';
-    ctx.fillText(c.d1, 168, y + 52);
-    ctx.fillText(c.d2, 168, y + 70);
     ctx.restore();
-    let label;
-    if (c.key === 'life') label = upg.lives >= maxLifeUpg() ? 'MÁXIMO' : 'COMPRAR (10)';
-    else if (c.key === 'triple') label = upg.triple ? 'TENÉS' : !upg.reached11 ? 'NIVEL 11' : 'COMPRAR (50)';
-    else if (upg.double) label = 'TENÉS';
-    else if (!upg.reached7) label = 'NIVEL 7';
-    else label = 'COMPRAR (15)';
-    drawButton({ x: 500, y: y + 24, w: 130, h: 36 }, label, label === 'TENÉS' || label === 'MÁXIMO' ? '#2e7d4f' : '#ffb347');
+    drawButton({ x: 168, y: y + 42, w: 80, h: 30 }, T('info'), '#3d8aff');
+    let label, done;
+    if (c.key === 'life') { done = upg.lives >= maxLifeUpg(); label = done ? T('max') : T('buy') + '10)'; }
+    else if (c.key === 'triple') { done = !!upg.triple; label = done ? T('owned') : !upg.reached11 ? T('level_n') + '11' : T('buy') + '50)'; }
+    else if (upg.double) { done = true; label = T('owned'); }
+    else if (!upg.reached7) { done = false; label = T('level_n') + '7'; }
+    else { done = false; label = T('buy') + '15)'; }
+    drawButton({ x: 500, y: y + 24, w: 130, h: 36 }, label, done ? '#2e7d4f' : '#ffb347');
   });
   ctx.save();
   ctx.textAlign = 'center';
   ctx.fillStyle = '#9aa6d6';
   ctx.font = '14px Courier New';
-  ctx.fillText('Derrotar al CYBORG da 3 monedas.', W / 2, 380);
+  ctx.fillText(T('cyborg_hint'), W / 2, 380);
   ctx.restore();
   if (msgT > 0) {
     ctx.save();
@@ -1797,10 +2527,24 @@ function drawUpgrades() {
     ctx.fillText(msg, W / 2, 478);
     ctx.restore();
   }
-  drawButton(BTN_BACK, 'VOLVER', '#3d8aff');
+  drawButton(BTN_BACK, T('back'), '#3d8aff');
 }
 
 function fire() {
+  if (ondaMode) {
+    const now = performance.now();
+    if (player.reloadUntil > 0 || now < player.cooldownUntil || player.ammo <= 0) return;
+    player.ammo--;
+    player.cooldownUntil = now + FIRE_COOLDOWN_MS;
+    const c = Math.cos(player.aim), s = Math.sin(player.aim);
+    playerWaves.push({ x: player.x, y: player.y, vx: 0, vy: 0, r: 20, hit: [] });
+    burst(player.x, player.y, ['#7fe3ff', '#ffffff'], 8, 3);
+    if (player.ammo === 0) {
+      ondaMode = false;
+      player.reloadUntil = now + RELOAD_MS;
+    }
+    return;
+  }
   if (player.type === 'spiderman') {
     const now = performance.now();
     if (player.reloadUntil > 0 || now < player.cooldownUntil) return;
@@ -1835,7 +2579,7 @@ function fire() {
 }
 
 const ADMIN_CODE = 'NCA6';
-const ADMIN_LEVELS = [5, 10, 15];
+const ADMIN_LEVELS = [5, 10, 15, 20, 25];
 const BTN_CODES = { x: W / 2 - 80, y: 12, w: 160, h: 32 };
 let codeBuf = '';
 let healReady = 0, rubberReady = 0, rubberArmed = false;
@@ -1843,15 +2587,24 @@ let healLevel = -99;
 let webActive = false, webEnd = 0, webReady = 0, spiderTurn = false;
 let shieldUntil = 0;
 let stunUntil = 0;
+let stunIsFreeze = false;
+let ondaMode = false, ondaReady = 0, ondaLevel = -99;
+let playerWaves = [];
+let shockwaves = [];
+let oblHadBoss = false;
+let cryonHadBoss = false;
 let rubberEnd = 0;
+let glitchRays = [];
+let glitchWasAlive = false;
+let glitchReady = 0, glitchLevel = -99;
 let splitArmed = false, splitReady = 0;
 
 function applyCode(s) {
   if (s.trim() === 'SPIDERMAN') {
     owned.spiderman = true;
     saveProgress();
-    msg = 'Traje Spiderman desbloqueado';
-  } else if (s.trim() === ADMIN_CODE) {
+    msg = T('msg_spiderman_unlocked');
+  } else if (s.trim() === ADMIN_CODE || s.trim() === 'NCA6') {
     upg.admin = true;
     upg.reached5 = true;
     upg.reached7 = true;
@@ -1864,6 +2617,13 @@ function applyCode(s) {
     owned.healUp = true;
     owned.rubberUp = true;
     owned.splitUp = true;
+    owned.onda = true;
+    owned.ondaUp = true;
+    upg.oblDefeated = true;
+    owned.glitch = true;
+    upg.glitchDefeated = true;
+    upg.cryonDefeated = true;
+    upg.cryonCharmUnlocked = true;
     upg.maxLevel = 99;
     upg.double = true;
     upg.lives = 7;
@@ -1872,9 +2632,9 @@ function applyCode(s) {
     owned.heal = true;
     owned.rubber = true;
     saveProgress();
-    msg = 'Modo admin activado';
+    msg = T('msg_admin_on');
   } else {
-    msg = 'Código inválido';
+    msg = T('msg_bad_code');
   }
   msgT = 150;
 }
@@ -1887,6 +2647,8 @@ function startAtLevel(L) {
   if (L === 5) spawnBoss();
   if (L === 10) spawnMagmor();
   if (L === 15) spawnSpider();
+  if (L === 20) spawnOblivion();
+  if (L === 25) spawnCryon();
 }
 
 function codesClick(p) {
@@ -1904,7 +2666,7 @@ function drawCodes() {
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 40px Courier New';
-  ctx.fillText('CÓDIGOS', W / 2, 70);
+  ctx.fillText(T('codes_title'), W / 2, 70);
   ctx.shadowBlur = 0;
   ctx.strokeStyle = '#c77dff';
   ctx.lineWidth = 2;
@@ -1919,15 +2681,15 @@ function drawCodes() {
   ctx.fillText(codeBuf + cursor, W / 2, 143);
   ctx.font = '14px Courier New';
   ctx.fillStyle = '#9aa6d6';
-  ctx.fillText(touchMode ? 'Escribí el código arriba y tocá OK' : 'Escribí el código y apretá Enter · Esc para volver', W / 2, 186);
+  ctx.fillText(touchMode ? T('codes_hint_touch') : T('codes_hint'), W / 2, 186);
   if (upg.admin) {
     ctx.fillStyle = '#c77dff';
     ctx.font = 'bold 16px Courier New';
-    ctx.fillText('NIVELES DE JEFE', W / 2, 240);
+    ctx.fillText(T('boss_levels'), W / 2, 240);
   }
   ctx.restore();
   if (upg.admin) ADMIN_LEVELS.forEach((L, i) => {
-    drawButton({ x: 150 + (i % 3) * 180, y: 258 + Math.floor(i / 3) * 62, w: 160, h: 44 }, 'NIVEL ' + L, '#8e44ad');
+    drawButton({ x: 150 + (i % 3) * 180, y: 258 + Math.floor(i / 3) * 62, w: 160, h: 44 }, T('level_n') + L, '#8e44ad');
   });
   if (msgT > 0) {
     ctx.save();
@@ -1937,7 +2699,7 @@ function drawCodes() {
     ctx.fillText(msg, W / 2, 440);
     ctx.restore();
   }
-  drawButton(BTN_BACK, 'VOLVER', '#3d8aff');
+  drawButton(BTN_BACK, T('back'), '#3d8aff');
 }
 
 function redWave() {
@@ -1955,6 +2717,7 @@ function redWave() {
 }
 
 function spawnMagmor() {
+  healBoss();
   const boss = { x: 400, baseY: 150, y: 0, dir: 1, alive: true, boss: true, magmor: true, name: 'MAGMOR', hp: 20, maxHp: 20, t: 0, cool: 100 };
   const l = { x: 270, baseY: 165, y: 0, dir: 1, alive: true, red: true, hp: 3, t: 0, cool: 70, escort: boss, off: -130 };
   const r = { x: 530, baseY: 165, y: 0, dir: -1, alive: true, red: true, hp: 3, t: 0, cool: 110, escort: boss, off: 130 };
@@ -1998,7 +2761,8 @@ function drawRed(a) {
 function drawMagmor(a) {
   ctx.save();
   ctx.translate(a.x, a.y);
-  ctx.scale(2.4, 2.4);
+  drawBossAura(a.angry ? '#ffc107' : '#ff6a00', 56);
+  ctx.scale(2.6, 2.6);
   ctx.fillStyle = a.angry ? '#ffc107' : '#ff6a00';
   for (const sx of [-14, -4, 6, 14]) {
     ctx.beginPath();
@@ -2007,6 +2771,16 @@ function drawMagmor(a) {
     ctx.lineTo(sx + 4, -12);
     ctx.closePath();
     ctx.fill();
+  }
+  // placas de roca volcánica agrietada alrededor del núcleo
+  ctx.strokeStyle = a.angry ? 'rgba(255, 60, 0, 0.8)' : 'rgba(80, 20, 0, 0.7)';
+  ctx.lineWidth = 1.4;
+  for (const ang of [0.5, 1.4, 2.3, 3.6, 4.6, 5.5]) {
+    const r1 = 15, r2 = 23;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1 * 0.8);
+    ctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2 * 0.8);
+    ctx.stroke();
   }
   const g = ctx.createRadialGradient(-4, -4, 2, 0, 0, 20);
   g.addColorStop(0, a.angry ? '#fff3a0' : '#ffd27a');
@@ -2031,6 +2805,93 @@ function drawMagmor(a) {
   ctx.shadowBlur = 0;
   ctx.restore();
   drawBossBar(a);
+}
+
+function drawCryon(a) {
+  ctx.save();
+  ctx.translate(a.x, a.y);
+  const furia = !!a.angry;
+  const shield = shielded(a);
+  const col = furia ? '#2e6bff' : '#8fd8ff';
+  drawBossAura(col, 58);
+  ctx.scale(2.7, 2.7);
+  // partículas de nieve alrededor
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2 + a.t * 0.5;
+    const r = 24 + Math.sin(a.t * 2 + i) * 4;
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r * 0.85, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // cuernos de hielo
+  ctx.fillStyle = furia ? '#cfe9ff' : '#e8f7ff';
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * 6, -16);
+    ctx.lineTo(side * 14, -30);
+    ctx.lineTo(side * 9, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  // cuerpo de cristales de hielo azul
+  const g = ctx.createLinearGradient(0, -20, 0, 20);
+  g.addColorStop(0, furia ? '#6fa8ff' : '#bfe8ff');
+  g.addColorStop(0.6, furia ? '#1a3a8f' : '#3a7fc9');
+  g.addColorStop(1, '#0a1a3a');
+  ctx.fillStyle = g;
+  ctx.strokeStyle = furia ? '#2e6bff' : '#ffffff';
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = col;
+  ctx.shadowBlur = furia ? 24 : 12;
+  ctx.beginPath();
+  ctx.moveTo(0, -18); ctx.lineTo(13, -8); ctx.lineTo(15, 10); ctx.lineTo(0, 20); ctx.lineTo(-15, 10); ctx.lineTo(-13, -8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  // brazos grandes con placas congeladas
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = furia ? '#bcd9ff' : '#d8f0ff';
+    ctx.strokeStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(side * 14, -2);
+    ctx.lineTo(side * 24, 4);
+    ctx.lineTo(side * 20, 16);
+    ctx.lineTo(side * 12, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  // núcleo celeste brillante en el pecho
+  ctx.fillStyle = furia ? '#e6ffff' : '#aef5ff';
+  ctx.shadowColor = '#aef5ff';
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  ctx.arc(0, 3, 4 + Math.sin(a.t * 6) * 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // ojos blancos luminosos
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur = furia ? 14 : 8;
+  ctx.beginPath(); ctx.arc(-5, -9, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(5, -9, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  if (shield) {
+    ctx.strokeStyle = 'rgba(160, 230, 255, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = '#aef5ff';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26 + Math.sin(performance.now() / 150) * 2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
 }
 
 function drawWebShot(b) {
@@ -2195,6 +3056,20 @@ function drawExtraHUD() {
     ctx.fillText(t2, 14, touchMode ? 84 : H - 60);
     ctx.restore();
   }
+  if (equippedWeapon() === 'onda') {
+    const now = performance.now();
+    let t4, c4;
+    if (ondaMode) { t4 = 'ONDA ARMADA (' + player.ammo + ' balas)'; c4 = '#7fe3ff'; }
+    else if (now < ondaReady) { t4 = 'ONDA RECARGA ' + Math.max(0, (ondaReady - now) / 1000).toFixed(1) + 's'; c4 = '#9aa6d6'; }
+    else { t4 = 'ONDA LISTA'; c4 = '#3cff5a'; }
+    ctx.save();
+    ctx.font = 'bold 14px Courier New';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = c4;
+    ctx.fillText(t4, 14, H - 42);
+    ctx.restore();
+    return;
+  }
   if (equippedWeapon() === 'split') {
     const now = performance.now();
     let t3, c3;
@@ -2209,12 +3084,26 @@ function drawExtraHUD() {
     ctx.restore();
     return;
   }
+  if (equippedWeapon() === 'glitch') {
+    const now = performance.now();
+    let t5, c5;
+    if (currentLevel() < glitchLevel + 3) { t5 = T('hud_glitch_wait')(glitchLevel + 3); c5 = '#9aa6d6'; }
+    else if (now < glitchReady) { t5 = T('hud_glitch_recharge')(((glitchReady - now) / 1000).toFixed(1)); c5 = '#9aa6d6'; }
+    else { t5 = T('hud_glitch_ready'); c5 = '#3cff5a'; }
+    ctx.save();
+    ctx.font = 'bold 14px Courier New';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = c5;
+    ctx.fillText(t5, 14, H - 42);
+    ctx.restore();
+    return;
+  }
   const w = equippedWeapon();
   if (w !== 'heal' && w !== 'rubber') return;
   const now = performance.now();
   let txt, col;
   if (w === 'heal') {
-    if (currentLevel() < healLevel + 6) { txt = 'CURACIÓN: ESPERA NIVEL ' + (healLevel + 6); col = '#9aa6d6'; }
+    if (currentLevel() < healLevel + 1) { txt = 'CURACIÓN: ESPERA NIVEL ' + (healLevel + 1); col = '#9aa6d6'; }
     else if (now < healReady) { txt = 'CURACIÓN RECARGA ' + ((healReady - now) / 1000).toFixed(1) + 's'; col = '#9aa6d6'; }
     else { txt = 'CURACIÓN LISTA'; col = '#3cff5a'; }
   } else {
@@ -2232,7 +3121,8 @@ function drawExtraHUD() {
 
 // ===== NIVEL 15: ARAÑA GIGANTE + 2 arañitas, y desde ahí oleadas de arañitas =====
 function spawnSpider() {
-  const boss = { x: 400, baseY: 150, y: 0, dir: 1, alive: true, boss: true, spider: true, name: 'ARACNIX', hp: 30, maxHp: 30, t: 0, cool: 100 };
+  healBoss();
+  const boss = { x: 400, baseY: 150, y: 0, dir: 1, alive: true, boss: true, spider: true, name: 'ARACNIX', hp: 30, maxHp: 30, t: 0, cool: 100, nextSummon: performance.now() + 10000 };
   const l = { x: 270, baseY: 165, y: 0, dir: 1, alive: true, red: true, spider: true, hp: 4, t: 0, cool: 70, escort: boss, off: -130 };
   const r = { x: 530, baseY: 165, y: 0, dir: -1, alive: true, red: true, spider: true, hp: 4, t: 0, cool: 110, escort: boss, off: 130 };
   const l2 = { x: 180, baseY: 175, y: 0, dir: 1, alive: true, red: true, spider: true, hp: 4, t: 1, cool: 90, escort: boss, off: -220 };
@@ -2258,7 +3148,8 @@ function spiderWave() {
 function drawSpiderBoss(a) {
   ctx.save();
   ctx.translate(a.x, a.y);
-  ctx.scale(2.6, 2.6);
+  drawBossAura(a.angry ? '#ffd11a' : '#8a2be2', 58);
+  ctx.scale(2.9, 2.9);
   const leg = Math.sin(a.t * 3) * 3;
   ctx.strokeStyle = a.angry ? '#8a2be2' : '#1a1014';
   ctx.lineWidth = 2.2;
@@ -2284,6 +3175,10 @@ function drawSpiderBoss(a) {
   ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(-4, 6); ctx.lineTo(4, 6); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#1a0a0e';
   ctx.beginPath(); ctx.ellipse(0, -8, 9, 8, 0, 0, Math.PI * 2); ctx.fill();
+  // colmillos grandes y curvos
+  ctx.fillStyle = a.angry ? '#ffd11a' : '#e8e8e8';
+  ctx.beginPath(); ctx.moveTo(-5, -2); ctx.quadraticCurveTo(-9, 6, -6, 10); ctx.lineTo(-4, 8); ctx.quadraticCurveTo(-5, 2, -2, -2); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(5, -2); ctx.quadraticCurveTo(9, 6, 6, 10); ctx.lineTo(4, 8); ctx.quadraticCurveTo(5, 2, 2, -2); ctx.closePath(); ctx.fill();
   const ojoA = a.angry ? '#ffd11a' : '#ff2a2a';
   ctx.shadowColor = ojoA;
   ctx.shadowBlur = a.angry ? 18 : 10;
@@ -2617,7 +3512,7 @@ let shopDrag = null;
 
 function clampShopScroll() {
   const n = shopItems().length;
-  const maxS = Math.max(0, 165 + n * 96 - 432 + 12);
+  const maxS = Math.max(0, 165 + n * 112 - 432 + 12);
   shopScroll = Math.max(0, Math.min(maxS, shopScroll));
   return shopScroll;
 }
@@ -2667,7 +3562,7 @@ function drawBossTopBar() {
   ctx.font = 'bold 22px Courier New';
   ctx.shadowColor = '#000000';
   ctx.shadowBlur = 4;
-  ctx.fillText(boss.name || 'JEFE', W / 2, y - 8);
+  ctx.fillText(boss.name || T('boss_fallback'), W / 2, y - 8);
   ctx.font = 'bold 14px Courier New';
   ctx.shadowBlur = 3;
   ctx.fillText(Math.max(boss.hp, 0) + ' / ' + boss.maxHp, W / 2, y + 14);
@@ -2690,7 +3585,7 @@ function drawAngryBanner() {
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 30px Courier New';
-  ctx.fillText('¡' + angryName + ' SE HA ENFADADO!', W / 2, H / 2 - 40);
+  ctx.fillText(angryCustomMsg || T('boss_angry')(angryName), W / 2, H / 2 - 40);
   ctx.restore();
 }
 
@@ -2719,6 +3614,39 @@ function drawParalysis() {
   ctx.restore();
 }
 
+function drawFrozen() {
+  const t = performance.now() / 1000;
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.globalAlpha = 0.5 + Math.sin(t * 3) * 0.08;
+  ctx.fillStyle = '#aef5ff';
+  ctx.shadowColor = '#eaffff';
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(0, -26); ctx.lineTo(16, -12); ctx.lineTo(20, 10); ctx.lineTo(8, 26); ctx.lineTo(-8, 26); ctx.lineTo(-20, 10); ctx.lineTo(-16, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-10, -14); ctx.lineTo(4, -4); ctx.lineTo(-4, 10); ctx.lineTo(10, 20);
+  ctx.moveTo(6, -18); ctx.lineTo(0, 0); ctx.lineTo(14, 14);
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = 'rgba(220, 250, 255, 0.8)';
+  for (let i = 0; i < 5; i++) {
+    const ang = i * 1.26 + t * 0.6;
+    const r = 24 + Math.sin(t * 2 + i) * 4;
+    const px = player.x + Math.cos(ang) * r;
+    const py = player.y + Math.sin(ang) * r * 0.6 - (t * 10) % 20;
+    ctx.beginPath(); ctx.arc(px, py, 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawShieldRing() {
   const t = performance.now() / 1000;
   ctx.save();
@@ -2742,6 +3670,381 @@ function spawnRubberBurst(b) {
   }
 }
 
+// ===== JEFE OBLIVION (nivel 20): criatura mecánica violeta y negra =====
+function drawMinion(a) {
+  ctx.save();
+  ctx.translate(a.x, a.y);
+  ctx.shadowColor = '#b84dff';
+  ctx.shadowBlur = 12;
+  const g = ctx.createRadialGradient(-3, -4, 2, 0, 0, 14);
+  g.addColorStop(0, '#e0b0ff');
+  g.addColorStop(0.6, '#7a3fd1');
+  g.addColorStop(1, '#1a0a2a');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 14, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#c77dff';
+  ctx.beginPath(); ctx.arc(-5, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(5, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0d0714';
+  ctx.beginPath(); ctx.arc(-5, -2, 1, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(5, -2, 1, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = i < a.hp ? '#3cff5a' : 'rgba(255, 255, 255, 0.2)';
+    ctx.fillRect(-9 + i * 7, -18, 5, 3);
+  }
+  ctx.restore();
+}
+
+// ===== Secuaces de FROST: pequeños cristales de hielo que congelan =====
+function drawFrostMinion(a) {
+  ctx.save();
+  ctx.translate(a.x, a.y);
+  ctx.shadowColor = '#aef5ff';
+  ctx.shadowBlur = 12;
+  const g = ctx.createRadialGradient(-3, -4, 2, 0, 0, 13);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.5, '#aef5ff');
+  g.addColorStop(1, '#1b5a8a');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(0, -14); ctx.lineTo(9, -3); ctx.lineTo(6, 12); ctx.lineTo(-6, 12); ctx.lineTo(-9, -3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(-4, -3, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(4, -3, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0a2a40';
+  ctx.beginPath(); ctx.arc(-4, -3, 0.9, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(4, -3, 0.9, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i < a.hp ? '#aef5ff' : 'rgba(255, 255, 255, 0.2)';
+    ctx.fillRect(-12 + i * 6, -22, 4.5, 3);
+  }
+  ctx.restore();
+}
+
+// Oleadas de secuaces morados (después de derrotar a OBLIVION)
+function minionWave() {
+  return [0, 1, 2, 3, 4].map(i => ({
+    x: 100 + i * 150,
+    baseY: 90 + (i % 2) * 60,
+    y: 0,
+    dir: i % 2 ? -1 : 1,
+    alive: true,
+    red: true,
+    minion: true,
+    hp: 3,
+    t: Math.random() * 10,
+    cool: 60 + Math.random() * 60
+  }));
+}
+
+function spawnOblivion() {
+  healBoss();
+  const boss = { x: 400, baseY: 150, y: 0, dir: 1, alive: true, boss: true, oblivion: true, name: 'OBLIVION', hp: 45, maxHp: 45, t: 0, cool: 90, atk: 0, nextSummon: performance.now() + 10000 };
+  const m1 = { x: 250, baseY: 175, y: 0, dir: 1, alive: true, red: true, minion: true, hp: 3, t: 0, cool: 70, escort: boss, off: -150 };
+  const m2 = { x: 550, baseY: 175, y: 0, dir: -1, alive: true, red: true, minion: true, hp: 3, t: 1, cool: 110, escort: boss, off: 150 };
+  aliens = [boss, m1, m2];
+}
+
+// ===== NIVEL 25: CRYON, EL GUARDIÁN GLACIAL =====
+function spawnCryon() {
+  healBoss();
+  const boss = { x: 400, baseY: 150, y: 0, dir: 1, alive: true, boss: true, cryon: true, name: T('cryon_name'), hp: 120, maxHp: 120, t: 0, cool: 100, atk: 1, nextSummon: Infinity, shieldUntil: 0, angry: false };
+  const f1 = { x: 160, baseY: 180, y: 0, dir: 1, alive: true, frostMinion: true, hp: 5, maxHp: 5, t: 0, cool: 90 };
+  const f2 = { x: 280, baseY: 210, y: 0, dir: -1, alive: true, frostMinion: true, hp: 5, maxHp: 5, t: 1, cool: 150 };
+  const f3 = { x: 520, baseY: 210, y: 0, dir: 1, alive: true, frostMinion: true, hp: 5, maxHp: 5, t: 2, cool: 120 };
+  const f4 = { x: 640, baseY: 180, y: 0, dir: -1, alive: true, frostMinion: true, hp: 5, maxHp: 5, t: 3, cool: 180 };
+  aliens = [boss, f1, f2, f3, f4];
+}
+
+// ===== JEFE SECRETO: THE GLITCH (tras corromper a OBLIVION en el nivel 20) =====
+function spawnGlitch() {
+  healBoss();
+  glitchRays = [];
+  shockwaves = [];
+  aliens = [{ x: 400, baseY: 150, y: 0, dir: 1, alive: true, boss: true, glitch: true, phase: 1, name: T('glitch_name'), hp: 100, maxHp: 100, t: 0, cool: 100, atk: 0, nextSummon: Infinity, waveSide: false, angry: false }];
+}
+
+function glitchifyLevel() {
+  for (const a of aliens) {
+    if (!a.alive || a.glitched) continue;
+    a.glitched = true;
+    if (a.hp !== undefined) a.hp = Math.max(1, Math.ceil(a.hp / 2));
+  }
+}
+
+function drawGlitchRays() {
+  ctx.save();
+  for (const r of glitchRays) {
+    const p = Math.min(r.t, 1);
+    const ex = r.ox + Math.cos(r.angle) * r.len, ey = r.oy + Math.sin(r.angle) * r.len;
+    const flicker = 0.6 + 0.4 * Math.sin(performance.now() / 70);
+    ctx.strokeStyle = p < 1 ? `rgba(255, ${Math.floor(40 + p * 170)}, ${Math.floor(40 * (1 - p))}, ${flicker})` : `rgba(255, 230, 60, 0.95)`;
+    ctx.lineWidth = p < 1 ? 3 : 10;
+    ctx.shadowColor = p < 1 ? '#ff2a2a' : '#ffe63c';
+    ctx.shadowBlur = p < 1 ? 6 : 22;
+    ctx.beginPath();
+    ctx.moveTo(r.ox, r.oy);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawShockwaves() {
+  ctx.save();
+  ctx.lineWidth = 6;
+  ctx.shadowColor = '#c77dff';
+  ctx.shadowBlur = 16;
+  ctx.strokeStyle = 'rgba(199, 125, 255, 0.85)';
+  for (const wv of shockwaves) {
+    ctx.beginPath();
+    ctx.arc(wv.x, wv.y, wv.r, wv.gap + wv.half, wv.gap + Math.PI * 2 - wv.half);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawOblivion(a) {
+  ctx.save();
+  ctx.translate(a.x, a.y);
+  const furia = !!a.angry;
+  const t = a.t;
+  const violeta = furia ? '#9a2bff' : '#6a2bb3';
+  const brillo = furia ? '#ff2a6d' : '#c77dff';
+  drawBossAura(brillo, 66);
+  ctx.scale(3.2, 3.2);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // patas afiladas de araña mecánica
+  ctx.strokeStyle = '#0d0714';
+  ctx.lineWidth = 3.5;
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      const lift = Math.sin(t * 3 + j * 1.3) * 2;
+      ctx.beginPath();
+      ctx.moveTo(side * 8, -2 + j * 5);
+      ctx.lineTo(side * 22, -6 + j * 6 + lift);
+      ctx.lineTo(side * 30, 14 + j * 4);
+      ctx.stroke();
+    }
+  }
+  // hombros con cuernos
+  ctx.fillStyle = '#0d0714';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * 10, -14);
+    ctx.lineTo(side * 26, -24);
+    ctx.lineTo(side * 22, -8);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // cuerpo: armadura de placas angulares
+  const g = ctx.createLinearGradient(0, -20, 0, 20);
+  g.addColorStop(0, violeta);
+  g.addColorStop(0.6, '#2a0f45');
+  g.addColorStop(1, '#070309');
+  ctx.fillStyle = g;
+  ctx.strokeStyle = brillo;
+  ctx.lineWidth = 1.8;
+  ctx.shadowColor = brillo;
+  ctx.shadowBlur = furia ? 22 : 10;
+  ctx.beginPath();
+  ctx.moveTo(0, -22); ctx.lineTo(14, -12); ctx.lineTo(16, 6); ctx.lineTo(8, 20);
+  ctx.lineTo(-8, 20); ctx.lineTo(-16, 6); ctx.lineTo(-14, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  // placas del pecho
+  ctx.strokeStyle = 'rgba(199, 125, 255, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-10, -6); ctx.lineTo(10, -6);
+  ctx.moveTo(-12, 4); ctx.lineTo(12, 4);
+  ctx.stroke();
+  // visor con los ojos encendidos
+  ctx.fillStyle = '#05010a';
+  ctx.beginPath();
+  ctx.moveTo(-10, -14); ctx.lineTo(10, -14); ctx.lineTo(7, -8); ctx.lineTo(-7, -8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = brillo;
+  ctx.shadowColor = brillo;
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(-8, -12.5); ctx.lineTo(-2, -12.5); ctx.lineTo(-3, -10); ctx.lineTo(-7, -10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(8, -12.5); ctx.lineTo(2, -12.5); ctx.lineTo(3, -10); ctx.lineTo(7, -10);
+  ctx.closePath();
+  ctx.fill();
+  // núcleo del pecho que late
+  ctx.beginPath();
+  ctx.arc(0, 6, 3.5 + Math.sin(t * 6) * 0.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // cañones en los brazos
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = '#0d0714';
+    ctx.fillRect(side > 0 ? 16 : -24, -4, 8, 14);
+    ctx.fillStyle = brillo;
+    ctx.fillRect(side > 0 ? 20 : -26, 8, 6, 5);
+  }
+  // espinas grandes en furia
+  if (furia) {
+    ctx.fillStyle = '#ff2a6d';
+    for (let i = -3; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 4 - 2, -22);
+      ctx.lineTo(i * 5, -34);
+      ctx.lineTo(i * 4 + 2, -22);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawGlitch(a) {
+  ctx.save();
+  ctx.translate(a.x, a.y);
+  const furia = a.phase === 2;
+  const t = a.t;
+  const off = (Math.sin(t * 9) * (furia ? 3.5 : 1.5));
+  drawBossAura(furia ? '#ff2a6d' : '#39ff14', 58 + Math.sin(t * 5) * 6);
+  ctx.scale(3, 3);
+  const shape = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, -20); ctx.lineTo(16, -10); ctx.lineTo(18, 10); ctx.lineTo(0, 22); ctx.lineTo(-18, 10); ctx.lineTo(-16, -10);
+    ctx.closePath();
+  };
+  ctx.save(); ctx.translate(-off / 3, 0); ctx.globalAlpha = 0.5; ctx.fillStyle = '#ff2a6d'; shape(); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(off / 3, 0); ctx.globalAlpha = 0.5; ctx.fillStyle = '#00e5ff'; shape(); ctx.fill(); ctx.restore();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#0a0a0a';
+  ctx.strokeStyle = furia ? '#ff2a6d' : '#39ff14';
+  ctx.lineWidth = 1.5;
+  shape(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = furia ? '#ff2a6d' : '#39ff14';
+  ctx.shadowColor = ctx.fillStyle;
+  ctx.shadowBlur = furia ? 24 : 12;
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2 + t * (furia ? 1.6 : 0.6);
+    const r = 20 + Math.sin(t * 4 + i) * 4;
+    ctx.fillRect(Math.cos(ang) * r - 2, Math.sin(ang) * r - 2, 4, 4);
+  }
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffe63c';
+  ctx.shadowColor = '#ffe63c';
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  ctx.arc(0, -2, 4 + Math.sin(t * 8) * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 0.6;
+  for (let i = -3; i <= 3; i++) {
+    if (Math.random() < 0.3) {
+      ctx.beginPath();
+      ctx.moveTo(-20, i * 5);
+      ctx.lineTo(20, i * 5);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// Fondo de OBLIVION: rejilla que avanza, hexágonos giratorios y glitches
+function drawOblivionBg() {
+  const t = performance.now() / 1000;
+  const g = ctx.createRadialGradient(W / 2, H * 0.35, 40, W / 2, H / 2, W * 0.75);
+  g.addColorStop(0, '#2a0a45');
+  g.addColorStop(1, '#03010a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(160, 80, 255, 0.18)';
+  ctx.lineWidth = 1;
+  const off = (t * 120) % 40;
+  for (let y = off; y < H; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  for (let x = -400; x <= W + 400; x += 60) {
+    ctx.beginPath(); ctx.moveTo(W / 2, H * 0.35); ctx.lineTo(x, H); ctx.stroke();
+  }
+  ctx.save();
+  ctx.translate(W / 2, H * 0.3);
+  for (let k = 0; k < 3; k++) {
+    const r = 60 + k * 45 + Math.sin(t * 3 + k) * 6;
+    ctx.rotate(t * 0.25 * (k % 2 ? 1 : -1));
+    ctx.strokeStyle = 'rgba(199, 125, 255, ' + (0.25 - k * 0.06) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 6; i++) {
+      const an = i * Math.PI / 3;
+      const px = Math.cos(an) * r, py = Math.sin(an) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  for (let i = 0; i < 3; i++) {
+    if (Math.random() < 0.25) {
+      ctx.fillStyle = 'rgba(199, 125, 255, 0.12)';
+      ctx.fillRect(0, Math.random() * H, W, 2 + Math.random() * 4);
+    }
+  }
+}
+
+// Ondas expansivas de la súper arma ONDA
+function drawPlayerWaves() {
+  ctx.save();
+  ctx.lineWidth = 10;
+  ctx.shadowColor = '#7fe3ff';
+  ctx.shadowBlur = 18;
+  for (const w of playerWaves) {
+    ctx.strokeStyle = 'rgba(127, 227, 255, 1)';
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ARACNIX invoca dos arañitas cada 5 segundos
+function summonSpiders(boss) {
+  for (const dx of [-70, 70]) {
+    aliens.push({
+      x: Math.max(60, Math.min(W - 60, boss.x + dx)),
+      baseY: 200, y: 0,
+      dir: dx < 0 ? -1 : 1,
+      alive: true, red: true, spider: true, hp: 4,
+      t: Math.random() * 10,
+      cool: 60 + Math.random() * 60
+    });
+  }
+}
+
+// OBLIVION invoca dos secuaces cada 5 segundos
+function summonMinions(boss) {
+  for (const dx of [-90, 90]) {
+    aliens.push({
+      x: Math.max(60, Math.min(W - 60, boss.x + dx)),
+      baseY: 200, y: 0,
+      dir: dx < 0 ? -1 : 1,
+      alive: true, red: true, minion: true, hp: 3,
+      t: Math.random() * 10,
+      cool: 60 + Math.random() * 60
+    });
+  }
+}
+
 function drawMenu() {
   drawMenuBg();
   drawTitle();
@@ -2756,40 +4059,42 @@ function drawMenu() {
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 20px Courier New';
   ctx.fillStyle = type === 'spiderman' ? '#ffd700' : '#ffffff';
-  ctx.fillText(SHIP_NAMES[type], W / 2, 268);
+  ctx.fillText(SHIP_NAME(type), W / 2, 268);
   ctx.restore();
 
   ctx.save();
   ctx.textAlign = 'center';
   ctx.fillStyle = '#7fe3ff';
   ctx.font = 'bold 16px Courier New';
-  ctx.fillText('SÚPER ARMA: ' + (equippedWeapon() === 'laser' ? 'CAÑÓN LÁSER' : equippedWeapon() === 'admin' ? 'ARMA DE ADMIN' : equippedWeapon() === 'heal' ? 'CURACIÓN' : equippedWeapon() === 'rubber' ? 'MUNICIÓN DE GOMA' : equippedWeapon() === 'split' ? 'BALA DIVISORA' : 'NINGUNA'), W / 2, 312);
+  const wKeyName = { laser: 'shop_laser_name', admin: 'msg_admin_weapon', heal: 'shop_heal_name', rubber: 'shop_rubber_name', split: 'shop_split_name', onda: 'shop_onda_name', glitch: 'shop_glitch_name' }[equippedWeapon()];
+  ctx.fillText(T('super_weapon') + (wKeyName ? T(wKeyName) : T('none')), W / 2, 312);
   ctx.restore();
   drawArrowBtn(BTN_WL, -1);
   drawArrowBtn(BTN_WR, 1);
   drawArrowBtn(BTN_LEFT, -1);
   drawArrowBtn(BTN_RIGHT, 1);
-  drawButton(BTN_PLAY, owned[SHIP_LIST[menuShip]] ? 'JUGAR' : 'TIENDA', '#ff3d8a');
-  drawButton(BTN_NAME, 'CAMBIAR NOMBRE', '#3d8aff');
-  drawButton(BTN_RESET, 'BORRAR CUENTA', '#c0392b');
-  drawButton(BTN_SHOP, 'TIENDA', '#ffb347');
-  drawButton(BTN_UPG, 'MEJORAS', '#ffb347');
-  drawButton(BTN_CODES, 'CÓDIGOS', '#8e44ad');
+  drawButton(BTN_PLAY, owned[SHIP_LIST[menuShip]] ? T('play') : T('shop_cta'), '#ff3d8a');
+  drawButton(BTN_NAME, T('name_change'), '#3d8aff');
+  drawButton(BTN_RESET, T('delete_account'), '#c0392b');
+  drawButton(BTN_SHOP, T('shop_btn'), '#ffb347');
+  drawButton(BTN_UPG, T('upgrades_btn'), '#ffb347');
+  drawButton(BTN_CODES, T('codes_btn'), '#8e44ad');
   ctx.save();
   ctx.textAlign = 'right';
   ctx.font = '12px Courier New';
   ctx.fillStyle = '#9aa6d6';
-  ctx.fillText('v1.75', W - 10, H - 8);
+  ctx.fillText('v1.86', W - 10, H - 8);
   ctx.restore();
-  drawButton(BTN_CONTROLS, 'CONTROLES', '#2e7d4f');
+  drawButton(BTN_CONTROLS, T('controls_btn'), '#2e7d4f');
+  drawButton(BTN_LANG, T('lang_label'), '#555f9e');
 
   ctx.save();
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffe14d';
   ctx.font = '16px Courier New';
-  ctx.fillText('MEJOR NIVEL ' + record, W / 2, 424);
+  ctx.fillText(T('best_level') + record, W / 2, 424);
   ctx.fillStyle = '#ffd966';
-  ctx.fillText('MONEDAS ' + coins, W / 2, 404);
+  ctx.fillText(T('coins') + coins, W / 2, 404);
   ctx.fillStyle = '#9aa6d6';
   ctx.font = '13px Courier New';
   if (playerName) {
@@ -2804,15 +4109,27 @@ function drawMenu() {
   ctx.restore();
 }
 
-const CONTROLS = [
-  ['MOVER LA NAVE', 'Sostener click izquierdo + derecho y mover el mouse', 'Palanca MOVER: apoyar el pulgar y deslizar a los lados'],
-  ['APUNTAR A LA IZQUIERDA', 'Sostener click izquierdo (o flecha izquierda)', 'Sostener la flecha izquierda de APUNTAR'],
-  ['APUNTAR A LA DERECHA', 'Sostener click derecho (o flecha derecha)', 'Sostener la flecha derecha de APUNTAR'],
-  ['DISPARAR', 'Girar o apretar la ruedita (o tecla E)', 'Tocar DISPARAR. Sostener y deslizar: tira y apunta'],
-  ['SÚPER ARMA', 'Apretar click izquierdo + derecho + ruedita juntos', 'Botón SÚPER (aparece si elegiste una en el menú)'],
-  ['PAUSA', 'Esc. Otra vez Esc para continuar', 'Botón de pausa, arriba a la derecha'],
-  ['SALIR AL MENÚ', 'Esc y después MENÚ PRINCIPAL', 'Pausa y después MENÚ PRINCIPAL']
-];
+const CONTROLS_BY_LANG = {
+  es: [
+    ['MOVER LA NAVE', 'Sostener click izquierdo + derecho y mover el mouse', 'Palanca MOVER: apoyar el pulgar y deslizar a los lados'],
+    ['APUNTAR A LA IZQUIERDA', 'Sostener click izquierdo (o flecha izquierda)', 'Sostener la flecha izquierda de APUNTAR'],
+    ['APUNTAR A LA DERECHA', 'Sostener click derecho (o flecha derecha)', 'Sostener la flecha derecha de APUNTAR'],
+    ['DISPARAR', 'Girar o apretar la ruedita (o tecla E)', 'Tocar DISPARAR. Sostener y deslizar: tira y apunta'],
+    ['SÚPER ARMA', 'Apretar click izquierdo + derecho + ruedita juntos', 'Botón SÚPER (aparece si elegiste una en el menú)'],
+    ['PAUSA', 'Esc. Otra vez Esc para continuar', 'Botón de pausa, arriba a la derecha'],
+    ['SALIR AL MENÚ', 'Esc y después MENÚ PRINCIPAL', 'Pausa y después MENÚ PRINCIPAL']
+  ],
+  en: [
+    ['MOVE THE SHIP', 'Hold left + right click and move the mouse', 'MOVE lever: rest your thumb and slide sideways'],
+    ['AIM LEFT', 'Hold left click (or left arrow)', 'Hold the left AIM arrow'],
+    ['AIM RIGHT', 'Hold right click (or right arrow)', 'Hold the right AIM arrow'],
+    ['FIRE', 'Turn or press the wheel (or the E key)', 'Tap FIRE. Hold and drag: shoot and aim'],
+    ['SUPER WEAPON', 'Press left + right click + wheel together', 'SUPER button (shows if you picked one in the menu)'],
+    ['PAUSE', 'Esc. Esc again to resume', 'Pause button, top right'],
+    ['EXIT TO MENU', 'Esc and then MAIN MENU', 'Pause and then MAIN MENU']
+  ]
+};
+function CONTROLS() { return CONTROLS_BY_LANG[lang]; }
 
 function wrapText(txt, x, y, maxW, lh) {
   const lines = [''];
@@ -2833,14 +4150,14 @@ function drawControls() {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 32px Courier New';
-  ctx.fillText('CONTROLES', W / 2, 30);
+  ctx.fillText(T('controls_title'), W / 2, 30);
   ctx.textAlign = 'left';
   ctx.font = 'bold 18px Courier New';
   ctx.fillStyle = '#7fe3ff';
-  ctx.fillText('EN LA PC', 190, 70);
+  ctx.fillText(T('on_pc'), 190, 70);
   ctx.fillStyle = '#ff8fd0';
-  ctx.fillText('EN EL CELULAR', 495, 70);
-  CONTROLS.forEach((c, i) => {
+  ctx.fillText(T('on_phone'), 495, 70);
+  CONTROLS().forEach((c, i) => {
     const y = 110 + i * 48;
     if (i % 2 === 0) { ctx.fillStyle = 'rgba(127, 227, 255, 0.08)'; ctx.fillRect(12, y - 24, W - 24, 48); }
     ctx.font = 'bold 15px Courier New';
@@ -2853,13 +4170,56 @@ function drawControls() {
   });
   ctx.font = '14px Courier New';
   ctx.fillStyle = '#9aa6d6';
-  ctx.fillText('En la PC, además: F pantalla completa · R empezar de nuevo', 160, 462);
+  ctx.fillText(T('pc_extra'), 160, 462);
   ctx.restore();
-  drawButton(BTN_BACK, 'VOLVER', '#3d8aff');
+  drawButton(BTN_BACK, T('back'), '#3d8aff');
+}
+
+function drawIntro() {
+  const p = Math.min(1, (performance.now() - introStart) / INTRO_MS);
+  drawMenuBg();
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  const warp = Math.max(0, 1 - p * 1.6);
+  ctx.strokeStyle = 'rgba(127, 227, 255, ' + (0.5 * warp) + ')';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + menuT * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 20, Math.sin(a) * 20);
+    ctx.lineTo(Math.cos(a) * (120 + warp * 500), Math.sin(a) * (120 + warp * 500));
+    ctx.stroke();
+  }
+  const zoom = 0.4 + Math.min(1, p * 1.8) * 0.6;
+  const fade = Math.min(1, p * 2.2);
+  ctx.globalAlpha = fade;
+  ctx.scale(zoom, zoom);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 56px Courier New';
+  ctx.shadowColor = '#ff4dd2';
+  ctx.shadowBlur = 36;
+  const tg = ctx.createLinearGradient(-230, 0, 230, 0);
+  tg.addColorStop(0, '#7fe3ff');
+  tg.addColorStop(0.5, '#ffffff');
+  tg.addColorStop(1, '#ff6bd6');
+  ctx.fillStyle = tg;
+  ctx.fillText('BATTLE IN STARS', 0, 0);
+  ctx.restore();
+  if (p > 0.55) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (p - 0.55) * 3);
+    ctx.textAlign = 'center';
+    ctx.font = '15px Courier New';
+    ctx.fillStyle = '#9aa6d6';
+    ctx.fillText(T('intro_sub'), W / 2, H / 2 + 70);
+    ctx.restore();
+  }
 }
 
 function draw() {
+  if (state === 'intro') { drawIntro(); return; }
   if (state === 'controls') { drawControls(); return; }
+  if (state === 'info') { drawInfoOverlay(); return; }
   if (state === 'shop') { drawShop(); return; }
   if (state === 'upgrades') { drawUpgrades(); return; }
   if (state === 'codes') { drawCodes(); return; }
@@ -2875,7 +4235,10 @@ function draw() {
   }
   drawBg();
   if (state === 'play') drawAim();
-  if (performance.now() < stunUntil) {
+  if (performance.now() < stunUntil && stunIsFreeze) {
+    drawShipAt(player.x, player.y, player.aim, player.type);
+    drawFrozen();
+  } else if (performance.now() < stunUntil) {
     drawShipAt(player.x + (Math.random() - 0.5) * 6, player.y + (Math.random() - 0.5) * 4, player.aim, player.type);
     drawParalysis();
   } else {
@@ -2883,14 +4246,22 @@ function draw() {
   }
   if (performance.now() < shieldUntil) drawShieldRing();
   for (const a of aliens) if (a.alive) {
-    if (a.spider && a.boss) drawSpiderBoss(a);
+    if (a.glitch) drawGlitch(a);
+    else if (a.cryon) drawCryon(a);
+    else if (a.oblivion) drawOblivion(a);
+    else if (a.spider && a.boss) drawSpiderBoss(a);
     else if (a.magmor) drawMagmor(a);
     else if (a.boss) drawBoss(a);
     else if (a.robot) drawRobot(a);
     else if (a.spider) drawSpiderSmall(a);
+    else if (a.frostMinion) drawFrostMinion(a);
+    else if (a.minion) drawMinion(a);
     else if (a.red) drawRed(a);
     else drawAlien(a);
   }
+  drawShockwaves();
+  drawGlitchRays();
+  drawPlayerWaves();
   if (superW.active) drawLaser();
   if (webActive) drawWeb();
   drawProjectiles();
@@ -2914,9 +4285,11 @@ addEventListener('keydown', e => {
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) e.preventDefault();
   keys[e.key] = true;
   const k = e.key.toLowerCase();
+  if (state === 'intro') { skipIntro(); return; }
   if (k === 'escape') {
     if (state === 'play') pauseGame();
     else if (state === 'pause') resumeGame();
+    else if (state === 'info') state = infoReturn;
     else { state = 'menu'; pendingStart = false; }
     return;
   }
@@ -2926,7 +4299,7 @@ addEventListener('keydown', e => {
     else if (e.key.length === 1 && codeBuf.length < 30) codeBuf += e.key;
     return;
   }
-  if (state === 'confirm' || state === 'shop' || state === 'upgrades' || state === 'pause' || state === 'controls') return;
+  if (state === 'confirm' || state === 'shop' || state === 'upgrades' || state === 'pause' || state === 'controls' || state === 'info') return;
   if (state === 'name') {
     if (k === 'enter') confirmName();
     else if (e.key === 'Backspace') nameBuf = nameBuf.slice(0, -1);
@@ -2949,6 +4322,7 @@ addEventListener('keyup', e => { keys[e.key] = false; });
 
 addEventListener('mousedown', e => {
   if (e.target.closest && e.target.closest('.ui')) return;
+  if (state === 'intro') { skipIntro(); return; }
   if (e.button === 0) { mouse.left = true; checkCombo(); }
   if (e.button === 2) { mouse.right = true; checkCombo(); }
   if (e.button === 1) { e.preventDefault(); mouse.mid = true; if (state === 'play') { if (mouse.left && mouse.right) checkCombo(); else fire(); } return; }
@@ -2958,8 +4332,9 @@ addEventListener('mousedown', e => {
 
 // Click del mouse o toque del dedo sobre los menús
 function handleClick(p) {
+  if (state === 'intro') { skipIntro(); return; }
   if (state === 'menu') {
-    if (inRect(p, BTN_PLAY)) { if (owned[SHIP_LIST[menuShip]]) { goLandscape(); playPressed(); } else { state = 'shop'; shopTab = 0; msg = 'Comprá esta nave primero'; msgT = 150; } }
+    if (inRect(p, BTN_PLAY)) { if (owned[SHIP_LIST[menuShip]]) { goLandscape(); playPressed(); } else { state = 'shop'; shopTab = 0; msg = T('msg_buy_ship_first'); msgT = 150; } }
     else if (inRect(p, BTN_LEFT)) cycleShip(-1);
     else if (inRect(p, BTN_RIGHT)) cycleShip(1);
     else if (inRect(p, BTN_WL) || inRect(p, BTN_WR)) cycleWeapon();
@@ -2969,6 +4344,7 @@ function handleClick(p) {
     else if (inRect(p, BTN_UPG)) { state = 'upgrades'; msg = ''; msgT = 0; }
     else if (inRect(p, BTN_CODES)) { state = 'codes'; codeBuf = ''; msg = ''; msgT = 0; }
     else if (inRect(p, BTN_CONTROLS)) { state = 'controls'; }
+    else if (inRect(p, BTN_LANG)) { toggleLang(); }
   } else if (state === 'confirm') {
     if (inRect(p, BTN_YES)) resetAll();
     else if (inRect(p, BTN_NO)) state = 'menu';
@@ -2976,6 +4352,7 @@ function handleClick(p) {
   else if (state === 'upgrades') upgradeClick(p);
   else if (state === 'codes') codesClick(p);
   else if (state === 'controls') { if (inRect(p, BTN_BACK)) state = 'menu'; }
+  else if (state === 'info') { if (inRect(p, BTN_INFO_BACK)) state = infoReturn; }
   else if (state === 'pause') {
     if (inRect(p, BTN_RESUME)) resumeGame();
     else if (inRect(p, BTN_MAIN)) { saveRecord(); state = 'menu'; pendingStart = false; }
@@ -2991,6 +4368,22 @@ const $ = id => document.getElementById(id);
 const portrait = matchMedia('(orientation: portrait)');
 let formState = '';
 
+// Pone en el idioma actual los textos fuera del canvas (controles táctiles, formulario)
+function applyLangToDOM() {
+  document.title = 'BATTLE IN STARS';
+  $('tMove').innerHTML = '<b>&#9664;&#xFE0E;</b>' + T('move') + '<b>&#9654;&#xFE0E;</b>';
+  $('tAim').innerHTML = '<b>&#9664;&#xFE0E;</b>' + T('aim') + '<b>&#9654;&#xFE0E;</b>';
+  $('tFire').textContent = T('fire');
+  $('tPause').setAttribute('aria-label', T('pause'));
+  $('tForm').querySelector('button[type=submit]').textContent = T('ok');
+  $('tCancel').textContent = T('back');
+  $('tRotateMsg').textContent = T('rotate_msg');
+  $('tRotateSmall').textContent = T('rotate_small');
+  const inp = $('tInput');
+  if (inp) inp.placeholder = formState === 'name' ? T('name_ph') : formState === 'codes' ? T('code_ph') : '';
+}
+applyLangToDOM();
+
 // Muestra u oculta los controles según la pantalla del juego. Se llama en cada cuadro.
 function syncTouchUI() {
   const rot = touchMode && portrait.matches;
@@ -3005,14 +4398,14 @@ function syncTouchUI() {
     $('tSuper').style.display = w ? '' : 'none';
     if (w) {
       const now = performance.now();
-      let ready = 0, txt = 'LISTA';
-      if (w === 'laser') { ready = superW.readyAt; if (superW.active) txt = 'ACTIVA'; else if (superW.waitingLevel) txt = 'PRÓX.\nNIVEL'; }
+      let ready = 0, txt = T('tsuper_ready'), isReady = true;
+      if (w === 'laser') { ready = superW.readyAt; if (superW.active) { txt = T('tsuper_active'); isReady = false; } else if (superW.waitingLevel) { txt = T('tsuper_next_level'); isReady = false; } }
       else if (w === 'heal') ready = healReady;
-      else if (w === 'rubber') { ready = rubberReady; if (rubberArmed) txt = 'ARMADA'; }
-      if (txt === 'LISTA' && now < ready) txt = Math.ceil((ready - now) / 1000) + ' s';
-      const label = 'SÚPER\n' + txt;
+      else if (w === 'rubber') { ready = rubberReady; if (rubberArmed) { txt = T('tsuper_armed'); isReady = false; } }
+      if (isReady && now < ready) { txt = Math.ceil((ready - now) / 1000) + ' s'; isReady = false; }
+      const label = T('super_word') + '\n' + txt;
       if ($('tSuper').textContent !== label) $('tSuper').textContent = label;
-      $('tSuper').classList.toggle('off', txt !== 'LISTA');
+      $('tSuper').classList.toggle('off', !isReady);
     }
   }
   const f = touchMode && !rot && (state === 'name' || state === 'codes') ? state : '';
@@ -3023,7 +4416,7 @@ function syncTouchUI() {
     if (f) {
       inp.value = f === 'name' ? nameBuf : '';
       inp.maxLength = f === 'name' ? 12 : 30;
-      inp.placeholder = f === 'name' ? 'Tu nombre' : 'Código';
+      inp.placeholder = f === 'name' ? T('name_ph') : T('code_ph');
       inp.focus();
     } else inp.blur();
   }
@@ -3068,7 +4461,9 @@ function bindCtl(id, onMove, onUp) {
   el.addEventListener('pointercancel', end);
   el.addEventListener('lostpointercapture', end);
 }
-bindCtl('tMove', c => { touch.move = Math.abs(c) < 0.15 ? 0 : Math.max(-1, Math.min(1, c * 1.3)); }, () => { touch.move = 0; });
+bindCtl('tMove', (c) => {
+  touch.move = Math.abs(c) < 0.15 ? 0 : Math.max(-1, Math.min(1, c * 1.3));
+}, () => { touch.move = 0; });
 bindCtl('tAim', c => { touch.aim = Math.abs(c) < 0.1 ? 0 : Math.sign(c); }, () => { touch.aim = 0; });
 bindCtl('tFire', (c, dx, first) => {
   if (first) { fire(); touch.fire = true; }
@@ -3191,7 +4586,7 @@ const BOSS_CHORDS = [
   { root: 98, tones: [196, 246.9, 293.7], lead: [392, 493.9, 587.3, 493.9, 392, 370, 392, 587.3] },
   { root: 73.4, tones: [146.8, 185, 220], lead: [587.3, 740, 880, 740, 587.3, 554.4, 587.3, 740] }
 ];
-const BOSS_TRACK = { chords: BOSS_CHORDS, bpm: 150, padWave: 'sawtooth', bassWave: 'sawtooth', leadWave: 'sawtooth', leadVol: 0.07, drums: true };
+const BOSS_TRACK = { chords: BOSS_CHORDS, bpm: 156, padWave: 'sawtooth', bassWave: 'sawtooth', leadWave: 'sawtooth', leadVol: 0.1, drums: true, epic: true };
 // Música de MAGMOR: pesada y volcánica, con bajos cuadrados
 const MAGMOR_CHORDS = [
   { root: 123.5, tones: [246.9, 293.7, 370], lead: [740, 880, 987.8, 880, 740, 659.3, 740, 880] },
@@ -3199,7 +4594,7 @@ const MAGMOR_CHORDS = [
   { root: 73.4, tones: [146.8, 185, 220], lead: [440, 554.4, 659.3, 554.4, 440, 415.3, 440, 554.4] },
   { root: 110, tones: [220, 277.2, 329.6], lead: [659.3, 830.6, 987.8, 830.6, 659.3, 622.3, 659.3, 830.6] }
 ];
-const MAGMOR_TRACK = { chords: MAGMOR_CHORDS, bpm: 162, padWave: 'square', bassWave: 'square', leadWave: 'square', leadVol: 0.07, drums: true };
+const MAGMOR_TRACK = { chords: MAGMOR_CHORDS, bpm: 168, padWave: 'square', bassWave: 'square', leadWave: 'square', leadVol: 0.1, drums: true, epic: true };
 // Música de la araña gigante: tensa, con bajos de diente de sierra
 const SPIDER_CHORDS = [
   { root: 65.4, tones: [130.8, 155.6, 196], lead: [1046.5, 932.3, 830.6, 932.3, 1046.5, 1244.5, 1568, 1244.5] },
@@ -3207,10 +4602,32 @@ const SPIDER_CHORDS = [
   { root: 77.8, tones: [155.6, 196, 233.1], lead: [932.3, 784, 622.3, 784, 932.3, 1174.7, 1396.9, 1174.7] },
   { root: 116.5, tones: [233.1, 293.7, 349.2], lead: [1174.7, 932.3, 698.5, 932.3, 1174.7, 1396.9, 1864.7, 1396.9] }
 ];
-const SPIDER_TRACK = { chords: SPIDER_CHORDS, bpm: 110, padWave: 'sawtooth', bassWave: 'square', leadWave: 'sawtooth', leadVol: 0.08, drums: true };
+const SPIDER_TRACK = { chords: SPIDER_CHORDS, bpm: 120, padWave: 'sawtooth', bassWave: 'square', leadWave: 'sawtooth', leadVol: 0.11, drums: true, epic: true };
+// Música de OBLIVION: muy rápida, oscura y con bajos cuadrados
+const OBLIVION_CHORDS = [
+  { root: 73.4, tones: [146.8, 174.6, 220], lead: [587.3, 698.5, 880, 698.5, 587.3, 523.3, 587.3, 698.5] },
+  { root: 58.3, tones: [116.5, 138.6, 174.6], lead: [466.2, 554.4, 698.5, 554.4, 466.2, 415.3, 466.2, 554.4] },
+  { root: 87.3, tones: [174.6, 207.7, 261.6], lead: [698.5, 830.6, 1046.5, 830.6, 698.5, 622.3, 698.5, 830.6] },
+  { root: 65.4, tones: [130.8, 155.6, 196], lead: [523.3, 622.3, 784, 622.3, 523.3, 466.2, 523.3, 622.3] }
+];
+const OBLIVION_TRACK = { chords: OBLIVION_CHORDS, bpm: 192, padWave: 'sawtooth', bassWave: 'square', leadWave: 'sawtooth', leadVol: 0.11, drums: true, epic: true };
+const GLITCH_TRACK = { chords: OBLIVION_CHORDS, bpm: 210, padWave: 'square', bassWave: 'sawtooth', leadWave: 'square', leadVol: 0.13, drums: true, epic: true };
+// Música de FROST: fría y cristalina, con lead tipo campana y una capa extra de arpegios brillantes
+const CRYON_CHORDS = [
+  { root: 98, tones: [196, 233.1, 293.7], lead: [784, 932.3, 1174.7, 932.3, 784, 698.5, 784, 932.3] },
+  { root: 87.3, tones: [174.6, 207.7, 261.6], lead: [698.5, 830.6, 1046.5, 830.6, 698.5, 622.3, 698.5, 830.6] },
+  { root: 65.4, tones: [130.8, 155.6, 196], lead: [523.3, 622.3, 784, 622.3, 523.3, 466.2, 523.3, 622.3] },
+  { root: 73.4, tones: [146.8, 185, 220], lead: [587.3, 698.5, 880, 698.5, 587.3, 554.4, 587.3, 698.5] },
+  { root: 110, tones: [220, 261.6, 329.6], lead: [880, 1046.5, 1318.5, 1046.5, 880, 784, 880, 1046.5] },
+  { root: 82.4, tones: [164.8, 196, 246.9], lead: [659.3, 784, 987.8, 784, 659.3, 587.3, 659.3, 784] }
+];
+const CRYON_TRACK = { chords: CRYON_CHORDS, bpm: 144, padWave: 'sine', bassWave: 'triangle', leadWave: 'sine', leadVol: 0.12, drums: true, epic: true, sparkle: true };
 let curTrackRef = null;
 
 function curTrack() {
+  if (state === 'play' && aliens.some(a => a.glitch && a.alive)) return GLITCH_TRACK;
+  if (state === 'play' && aliens.some(a => a.cryon && a.alive)) return CRYON_TRACK;
+  if (state === 'play' && aliens.some(a => a.oblivion && a.alive)) return OBLIVION_TRACK;
   if (state === 'play' && aliens.some(a => a.spider && a.boss && a.alive)) return SPIDER_TRACK;
   if (state === 'play' && aliens.some(a => a.magmor && a.alive)) return MAGMOR_TRACK;
   if (state === 'play' && aliens.some(a => a.boss && a.alive)) return BOSS_TRACK;
@@ -3364,6 +4781,19 @@ function playHat(t) {
   src.start(t);
 }
 
+// Redoble grave para las músicas de jefe (más épicas e intensas)
+function playSnare(t) {
+  const len = Math.floor(actx.sampleRate * 0.14);
+  const buf = actx.createBuffer(1, len, actx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.9;
+  const g = actx.createGain(); g.gain.value = 0.42;
+  src.connect(f); f.connect(g); g.connect(musicGain);
+  src.start(t);
+}
+
 function scheduleMusic() {
   if (!actx) return;
   const T = curTrack();
@@ -3372,11 +4802,17 @@ function scheduleMusic() {
   while (nextNoteT < actx.currentTime + 0.3) {
     const pos = musicStep % 16;
     const c = T.chords[Math.floor(musicStep / 16) % T.chords.length];
-    if (pos === 0) c.tones.forEach(f => playTone(f, nextNoteT, 1.9, T.padWave, 0.07));
+    if (pos === 0) c.tones.forEach(f => playTone(f, nextNoteT, 1.9, T.padWave, T.epic ? 0.1 : 0.07));
     if (pos % 4 === 0) playTone(c.root, nextNoteT, stepDur * 3.5, T.bassWave, 0.38);
+    if (T.epic && pos % 4 === 0) playTone(c.root / 2, nextNoteT, stepDur * 3.5, T.bassWave, 0.26);
     if (T.drums && pos % 8 === 0) playKick(nextNoteT);
     if (T.drums && pos % 4 === 2) playHat(nextNoteT);
-    if (pos % 2 === 0) playTone(c.lead[pos / 2], nextNoteT, stepDur * 1.6, T.leadWave, T.leadVol);
+    if (T.epic && pos % 8 === 4) playSnare(nextNoteT);
+    if (pos % 2 === 0) {
+      playTone(c.lead[pos / 2], nextNoteT, stepDur * 1.6, T.leadWave, T.leadVol);
+      if (T.epic) playTone(c.lead[pos / 2] * 1.5, nextNoteT, stepDur * 1.6, T.leadWave, T.leadVol * 0.55);
+    }
+    if (T.sparkle) playTone(c.tones[musicStep % c.tones.length] * 2, nextNoteT, stepDur * 0.9, 'triangle', 0.065);
     nextNoteT += stepDur;
     musicStep++;
   }
@@ -3392,6 +4828,9 @@ addEventListener('keydown', e => {
     if (musicGain) musicGain.gain.value = musicOn ? 0.22 : 0;
   }
 });
+</script>
+<script>
+if (document.fonts) { document.fonts.load('700 22px Orbitron'); document.fonts.load('700 13px Orbitron'); }
 </script>
 </body>
 </html>
