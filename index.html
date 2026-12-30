@@ -108,6 +108,7 @@ const W = cv.width, H = cv.height;
 const ROT_SPEED = 2.2 * Math.PI / 180;
 const MIN_AIM = -Math.PI + 0.2, MAX_AIM = -0.2;
 const SHIP_LIST = ['normal', 'pizza', 'pato', 'spiderman', 'ajedrez', 'gato', 'perro', 'pirata', 'centinela', 'thop'];
+const SPECIAL_SHIPS = ['spiderman', 'thop', 'centinela'];
 const INGREDIENTS = ['pepperoni', 'aceituna', 'queso', 'jamon'];
 
 /* ===== IDIOMA: detecta el del sistema y se puede cambiar desde el menú ===== */
@@ -141,7 +142,7 @@ const SHIP_DESC_BY_LANG = {
     normal: ['Dispara balas azules.', 'Siempre disponible.'],
     pizza: ['Dispara ingredientes de pizza.', 'Pepperoni, aceituna, queso y jamón.'],
     pato: ['Dispara huevos enteros o rotos.', 'Puntería de patito galáctico.'],
-    centinela: ['Escudo que absorbe 3 impactos sin perder vidas.', 'El escudo se rompe con cada golpe y se regenera entero al pasar de nivel.'],
+    centinela: ['Dispara escudos en vez de balas normales. Escudo propio que absorbe 3 impactos sin perder vidas.', 'El escudo se rompe con cada golpe y se regenera entero al pasar de nivel.'],
     thop: ['Dispara martillos.', 'Cada 2º disparo: trueno en cadena que paraliza 5 s y quita 2 de vida a todos los enemigos. Recarga 30 s.']
   },
   en: {
@@ -153,7 +154,7 @@ const SHIP_DESC_BY_LANG = {
     normal: ['Shoots blue bullets.', 'Always available.'],
     pizza: ['Shoots pizza ingredients.', 'Pepperoni, olive, cheese and ham.'],
     pato: ['Shoots whole or broken eggs.', 'Galactic duckling aim.'],
-    centinela: ['Shield that absorbs 3 hits without losing lives.', 'The shield cracks with each hit and fully regenerates every time you clear a level.'],
+    centinela: ['Fires shields instead of normal bullets. Own shield absorbs 3 hits without losing lives.', 'The shield cracks with each hit and fully regenerates every time you clear a level.'],
     thop: ['Shoots hammers.', 'Every 2nd shot: chain thunderbolt that paralyzes and deals 2 damage to every enemy on screen for 5s. 30s cooldown.']
   }
 };
@@ -383,9 +384,10 @@ function setEquippedCharm(k) {
   equippedCharm = k;
   try { if (k) localStorage.setItem('nave-charm', k); else localStorage.removeItem('nave-charm'); } catch (e) {}
 }
-function magCapacity() { return MAG + (equippedCharm === 'charm_municion' ? 2 : 0); }
+function charmActive(k) { return !SPECIAL_SHIPS.includes(player.type) && equippedCharm === k; }
+function magCapacity() { return MAG + (charmActive('charm_municion') ? 2 : 0); }
 function addCoins(n) {
-  coins += equippedCharm === 'charm_codicia' ? n * 2 : n;
+  coins += charmActive('charm_codicia') ? n * 2 : n;
   saveProgress();
 }
 let killsForCoin = 0;
@@ -654,6 +656,9 @@ function fireOne() {
   } else if (player.type === 'thop') {
     bullets.push({ x, y, vx: c * 9, vy: s * 9, kind: 'hammer' });
     burst(x, y, ['#8a8f99', '#6b4a2a'], 6, 2);
+  } else if (player.type === 'centinela') {
+    bullets.push({ x, y, vx: c * 9, vy: s * 9, kind: 'shieldshot', rot: 0 });
+    burst(x, y, ['#e62020', '#ffffff', '#2a4fd6'], 8, 3);
   } else {
     bullets.push({ x, y, vx: c * 11, vy: s * 11, kind: 'bullet', web: player.type === 'spiderman' });
     burst(x, y, ['#ffe14d', '#ffffff'], 6, 2);
@@ -921,10 +926,10 @@ function update() {
           if (a.hp > 0) {
             b.dead = true;
             if (b.lastShot) {
-              if (equippedCharm === 'charm_corazonhielo') {
+              if (charmActive('charm_corazonhielo')) {
                 a.frozenUntil = performance.now() + 3000;
                 burst(a.x, a.y, ['#aef5ff', '#ffffff'], 16, 4);
-              } else if (equippedCharm === 'charm_corazonfuego') {
+              } else if (charmActive('charm_corazonfuego')) {
                 a.burningUntil = performance.now() + 10000;
                 a.nextBurnTick = performance.now() + 2000;
                 burst(a.x, a.y, ['#ff6a00', '#ffb347'], 16, 4);
@@ -956,7 +961,7 @@ function update() {
   bullets = bullets.filter(b => !b.dead && !b.gone && b.x > -10 && b.x < W + 10 && b.y > -10 && b.y < H + 10);
 
   // Balas enemigas
-  const ebSlow = equippedCharm === 'charm_corazonhielo' ? 0.8 : 1;
+  const ebSlow = charmActive('charm_corazonhielo') ? 0.8 : 1;
   for (const eb of enemyBullets) {
     eb.x += (eb.vx || 0) * ebSlow;
     if (eb.zig) eb.x = eb.zx + Math.sin(eb.y * 0.05 + eb.zt) * 90;
@@ -973,11 +978,11 @@ function update() {
       eb.dead = true;
       if (absorbHit()) { continue; }
       lives -= (eb.dmg || 1);
-      if (eb.freeze && equippedCharm !== 'charm_corazonhielo' && performance.now() >= stunUntil) {
+      if (eb.freeze && !charmActive('charm_corazonhielo') && performance.now() >= stunUntil) {
         stunUntil = performance.now() + (eb.freezeMs || 5000);
         stunIsFreeze = true;
       }
-      if (eb.burn && equippedCharm !== 'charm_corazonfuego' && performance.now() >= burnUntil) {
+      if (eb.burn && !charmActive('charm_corazonfuego') && performance.now() >= burnUntil) {
         burnUntil = performance.now() + 10000;
         nextBurnTick = performance.now() + 5000;
       }
@@ -1035,7 +1040,7 @@ function update() {
     if (!upg.oblDefeated) { upg.oblDefeated = true; owned.onda = true; }
     saveProgress();
     msg = T('msg_oblivion_dead'); msgT = 150;
-    if (currentLevel() >= 20 && equippedCharm === 'charm_error404') {
+    if (currentLevel() >= 20 && charmActive('charm_error404')) {
       spawnGlitch();
     } else {
       for (const a of aliens) a.alive = false;
@@ -1077,7 +1082,7 @@ function update() {
   if (score >= nextBossScore) {
     nextBossScore += 500;
     levelBannerT = 150;
-    if (equippedCharm === 'charm_botiquin') lives = Math.min(lives + 1, 3 + upg.lives);
+    if (charmActive('charm_botiquin')) lives = Math.min(lives + 1, 3 + upg.lives);
     if (player.type === 'centinela') { shieldHp = SHIELD_MAX; shieldBreakFlash = 0; }
     if (superW.waitingLevel) { superW.waitingLevel = false; superW.readyAt = performance.now() + LASER_COOL_MS; }
     if (currentLevel() >= 5) { upg.reached5 = true; if (currentLevel() >= 8) upg.reached7 = true; saveProgress(); }
@@ -1290,7 +1295,7 @@ function drawBg() {
   }
   if (lvl >= 20) {
     drawOblivionBg();
-    if (aliens.some(a => (a.oblivion && a.angry && equippedCharm === 'charm_error404') || a.glitch)) drawCorruptionOverlay();
+    if (aliens.some(a => (a.oblivion && a.angry && charmActive('charm_error404')) || a.glitch)) drawCorruptionOverlay();
     return;
   }
   if (lvl >= 15) { drawWebBg(); return; }
@@ -1598,6 +1603,8 @@ function drawProjectiles() {
       drawBoneShot(b);
     } else if (b.kind === 'hammer') {
       drawHammerShot(b);
+    } else if (b.kind === 'shieldshot') {
+      drawShieldShot(b);
     } else if (b.kind === 'chess') {
       ctx.save();
       ctx.translate(b.x, b.y);
@@ -2328,7 +2335,7 @@ function drawShop() {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 18px Courier New';
-    ctx.fillStyle = it.key === 'spiderman' ? '#ffd700' : '#ffffff';
+    ctx.fillStyle = (it.kind === 'ship' && SPECIAL_SHIPS.includes(it.key)) ? '#ffd700' : '#ffffff';
     ctx.fillText(it.name, 168, y + 30);
     ctx.restore();
     drawButton({ x: 168, y: y + 42, w: 80, h: 30 }, T('info'), '#3d8aff');
@@ -2729,11 +2736,11 @@ function fire() {
     for (let i = before; i < bullets.length; i++) { bullets[i].div = true; bullets[i].dist = 0; bullets[i].nextSplit = 120; }
     splitArmed = false;
   }
-  if (upg.triple && player.type !== 'spiderman' && bullets.length > before) {
+  if (upg.triple && !SPECIAL_SHIPS.includes(player.type) && bullets.length > before) {
     const b0 = bullets.pop();
     const sp = Math.hypot(b0.vx, b0.vy), a0 = Math.atan2(b0.vy, b0.vx);
     for (const da of [-0.12, 0, 0.12]) bullets.push({ ...b0, vx: Math.cos(a0 + da) * sp, vy: Math.sin(a0 + da) * sp });
-  } else if (upg.double && player.type !== 'spiderman' && bullets.length > before) {
+  } else if (upg.double && !SPECIAL_SHIPS.includes(player.type) && bullets.length > before) {
     const b0 = bullets.pop();
     const sx = Math.sin(player.aim) * 8, cy = Math.cos(player.aim) * 8;
     bullets.push({ ...b0, x: b0.x - sx, y: b0.y + cy }, { ...b0, x: b0.x + sx, y: b0.y - cy });
@@ -3760,6 +3767,35 @@ function drawHammerShot(b) {
   ctx.restore();
 }
 
+function drawShieldShot(b) {
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  ctx.rotate(b.rot || 0);
+  const sr = 11;
+  ctx.shadowColor = '#4d6fff';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#e62020';
+  ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(0, 0, sr * 0.68, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2a4fd6';
+  ctx.beginPath(); ctx.arc(0, 0, sr * 0.36, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a1 = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+    const a2 = a1 + Math.PI / 5;
+    const r1 = sr * 0.2, r2 = sr * 0.09;
+    if (i === 0) ctx.moveTo(Math.cos(a1) * r1, Math.sin(a1) * r1);
+    else ctx.lineTo(Math.cos(a1) * r1, Math.sin(a1) * r1);
+    ctx.lineTo(Math.cos((a1 + a2) / 2) * r2, Math.sin((a1 + a2) / 2) * r2);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 // ===== NAVE BARCO PIRATA (de lado, estilo plano, dispara espadas piratas) =====
 function drawPirateShip() {
   ctx.save();
@@ -4567,7 +4603,7 @@ function drawMenu() {
   ctx.textAlign = 'right';
   ctx.font = '12px Courier New';
   ctx.fillStyle = '#9aa6d6';
-  ctx.fillText('v1.97', W - 10, H - 8);
+  ctx.fillText('v1.99', W - 10, H - 8);
   ctx.restore();
   drawButton(BTN_CONTROLS, T('controls_btn'), '#2e7d4f');
   drawButton(BTN_LANG, T('lang_label'), '#555f9e');
