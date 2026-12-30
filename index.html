@@ -107,7 +107,7 @@ const W = cv.width, H = cv.height;
 
 const ROT_SPEED = 2.2 * Math.PI / 180;
 const MIN_AIM = -Math.PI + 0.2, MAX_AIM = -0.2;
-const SHIP_LIST = ['normal', 'pizza', 'pato', 'spiderman', 'ajedrez', 'gato', 'perro', 'pirata'];
+const SHIP_LIST = ['normal', 'pizza', 'pato', 'spiderman', 'ajedrez', 'gato', 'perro', 'pirata', 'centinela', 'thop'];
 const INGREDIENTS = ['pepperoni', 'aceituna', 'queso', 'jamon'];
 
 /* ===== IDIOMA: detecta el del sistema y se puede cambiar desde el menú ===== */
@@ -127,8 +127,8 @@ function T(key) {
   return d !== undefined ? d : key;
 }
 const SHIP_NAMES_BY_LANG = {
-  es: { normal: 'NAVE CLÁSICA', pizza: 'PIZZA VOLADORA', pato: 'PATITO ESPACIAL', spiderman: 'SPIDERMAN', ajedrez: 'TABLERO AJEDREZ', gato: 'GATO ESPACIAL', perro: 'PERRO ESPACIAL', pirata: 'BARCO PIRATA' },
-  en: { normal: 'CLASSIC SHIP', pizza: 'FLYING PIZZA', pato: 'SPACE DUCK', spiderman: 'SPIDERMAN', ajedrez: 'CHESS BOARD', gato: 'SPACE CAT', perro: 'SPACE DOG', pirata: 'PIRATE SHIP' }
+  es: { normal: 'NAVE CLÁSICA', pizza: 'PIZZA VOLADORA', pato: 'PATITO ESPACIAL', spiderman: 'ARAÑA HOMBRE', ajedrez: 'TABLERO AJEDREZ', gato: 'GATO ESPACIAL', perro: 'PERRO ESPACIAL', pirata: 'BARCO PIRATA', centinela: 'CAPITÁN LATINOAMÉRICA', thop: 'THOP' },
+  en: { normal: 'CLASSIC SHIP', pizza: 'FLYING PIZZA', pato: 'SPACE DUCK', spiderman: 'SPIDER GUY', ajedrez: 'CHESS BOARD', gato: 'SPACE CAT', perro: 'SPACE DOG', pirata: 'PIRATE SHIP', centinela: 'CAPTAIN LATIN AMERICA', thop: 'THOP' }
 };
 function SHIP_NAME(k) { return SHIP_NAMES_BY_LANG[lang][k]; }
 const SHIP_DESC_BY_LANG = {
@@ -140,7 +140,9 @@ const SHIP_DESC_BY_LANG = {
     pirata: ['Dispara espadas piratas.', 'Arr! ¡Al abordaje!'],
     normal: ['Dispara balas azules.', 'Siempre disponible.'],
     pizza: ['Dispara ingredientes de pizza.', 'Pepperoni, aceituna, queso y jamón.'],
-    pato: ['Dispara huevos enteros o rotos.', 'Puntería de patito galáctico.']
+    pato: ['Dispara huevos enteros o rotos.', 'Puntería de patito galáctico.'],
+    centinela: ['Escudo que absorbe 3 impactos sin perder vidas.', 'El escudo se rompe con cada golpe y se regenera entero al pasar de nivel.'],
+    thop: ['Dispara martillos.', 'Cada 2º disparo: trueno en cadena que paraliza 5 s y quita 2 de vida a todos los enemigos. Recarga 30 s.']
   },
   en: {
     spiderman: ['Normal shot and web shot, alternating.', 'Special golden skin. Works with super weapons.'],
@@ -150,7 +152,9 @@ const SHIP_DESC_BY_LANG = {
     pirata: ['Shoots pirate swords.', 'Arr! Board the ship!'],
     normal: ['Shoots blue bullets.', 'Always available.'],
     pizza: ['Shoots pizza ingredients.', 'Pepperoni, olive, cheese and ham.'],
-    pato: ['Shoots whole or broken eggs.', 'Galactic duckling aim.']
+    pato: ['Shoots whole or broken eggs.', 'Galactic duckling aim.'],
+    centinela: ['Shield that absorbs 3 hits without losing lives.', 'The shield cracks with each hit and fully regenerates every time you clear a level.'],
+    thop: ['Shoots hammers.', 'Every 2nd shot: chain thunderbolt that paralyzes and deals 2 damage to every enemy on screen for 5s. 30s cooldown.']
   }
 };
 function SHIP_DESC_ARR(k) { return SHIP_DESC_BY_LANG[lang][k]; }
@@ -176,14 +180,16 @@ const STR = {
     charm_municion_name: 'MUNICIÓN EXTRA', charm_municion_d1: 'Te da 2 municiones extra.', charm_municion_d2: 'Se equipa uno solo a la vez. Tocá de nuevo para desequipar.',
     charm_codicia_name: 'CODICIA INDOMABLE', charm_codicia_d1: 'Duplica las monedas que conseguís (x2).', charm_codicia_d2: 'Se equipa uno solo a la vez. Tocá de nuevo para desequipar.',
     charm_error404_name: 'ERROR 404', charm_error404_d1: 'No hace nada...', charm_error404_d2: 'Un glitch misterioso: no se sabe mucha información sobre él.',
-    charm_corazonhielo_name: 'CORAZÓN DE HIELO', charm_corazonhielo_d1: 'Reduce ligeramente la velocidad de los proyectiles enemigos y te hace inmune a la congelación.', charm_corazonhielo_d2: 'Posible recompensa al derrotar a FROST.',
+    charm_corazonhielo_name: 'CORAZÓN DE HIELO', charm_corazonhielo_d1: 'Reduce ligeramente la velocidad de los proyectiles enemigos, te hace inmune a la congelación y tu última bala de cada cargador congela al enemigo 3 segundos.', charm_corazonhielo_d2: 'Posible recompensa al derrotar a FROST.',
+    charm_corazonfuego_name: 'CORAZÓN DE FUEGO', charm_corazonfuego_d1: 'Te hace inmune a las quemaduras y tu última bala de cada cargador quema al enemigo durante 10 segundos.', charm_corazonfuego_d2: 'Posible recompensa al derrotar a MAGMOR.',
     msg_charm_equipped: n => 'Equipaste: ' + n, msg_charm_unequipped: 'Desequipado',
     cryon_name: 'FROST', cryon_angry_msg: '¡FROST HA DESPERTADO SU PODER GLACIAL!', msg_cryon_dead: '+60 monedas: FROST derrotado',
     msg_defeat_cryon_first: 'Derrotá a FROST para tener chance de desbloquearlo', defeat_cryon: 'DERROTA A FROST',
+    msg_defeat_magmor_first: 'Derrotá a MAGMOR para tener chance de desbloquearlo', defeat_magmor: 'DERROTA A MAGMOR',
     buy: 'COMPRAR (', missing_weapon: 'FALTA ARMA', level_n: 'NIVEL ', defeat_oblivion: 'DERROTA A OBLIVION',
     upgrades_title: 'MEJORAS', cyborg_hint: 'Derrotar al CYBORG da 3 monedas.',
     codes_title: 'CÓDIGOS', codes_hint: 'Escribí el código y apretá Enter · Esc para volver', codes_hint_touch: 'Escribí el código arriba y tocá OK', boss_levels: 'NIVELES DE JEFE',
-    lives: 'VIDAS ', level: 'NIVEL ', best: 'MEJOR ', aliens: 'ALIENS ',
+    lives: 'VIDAS ', level: 'NIVEL ', best: 'MEJOR ', aliens: 'ALIENS ', shield_hud: 'ESCUDO ',
     reloading: 'RECARGANDO... ', ammo: 'MUNICIÓN',
     you_lost: 'PERDISTE', level_colon: 'Nivel: ', best_colon: '   Mejor: ', again: 'DE NUEVO', menu: 'MENÚ',
     pause: 'PAUSA', esc_continue: 'Esc para continuar', continue_btn: 'CONTINUAR', main_menu: 'MENÚ PRINCIPAL',
@@ -204,7 +210,7 @@ const STR = {
     msg_already_max: 'Ya llegaste al máximo', msg_life_bought: '¡Vida extra comprada!',
     msg_need_level11: 'Se desbloquea al llegar al nivel 11', msg_triple_bought: '¡Triple bala comprada!',
     msg_need_level7_complete: 'Se desbloquea al completar el nivel 7', msg_double_bought: '¡Doble bala comprada!',
-    msg_spiderman_unlocked: 'Traje Spiderman desbloqueado', msg_admin_on: 'Modo admin activado', msg_bad_code: 'Código inválido',
+    msg_spiderman_unlocked: 'Traje de Araña Hombre desbloqueado', msg_centinela_unlocked: 'Nave CAPITÁN LATINOAMÉRICA desbloqueada', msg_thop_unlocked: 'Nave THOP desbloqueada', msg_admin_on: 'Modo admin activado', msg_bad_code: 'Código inválido',
     msg_buy_ship_first: 'Comprá esta nave primero',
     glitch_name: 'THE GLITCH',
     msg_defeat_glitch_first: 'Derrotá a THE GLITCH para desbloquearla', defeat_glitch: 'DERROTA A THE GLITCH',
@@ -225,7 +231,7 @@ const STR = {
     shop_splitUp_name: 'EVOLUCIÓN DIVISORA', shop_splitUp_d1: 'La bala divisora se recarga cada 13 segundos.', shop_splitUp_d2: 'Desde el nivel 14. Cuesta 50 monedas.',
     shop_ondaUp_name: 'EVOLUCIÓN ONDA', shop_ondaUp_d1: 'La onda se recarga en 45 segundos.', shop_ondaUp_d2: 'Desde el nivel 23. Requiere ONDA EXPANSIVA. Cuesta 50 monedas.',
     upg_life_name: '+1 VIDA', upg_life_d1: 'Empezás cada partida con una vida más.',
-    upg_life_d2: n => 'Llevás ' + n.lives + ' (máx. ' + n.max + '). Cuesta 10 monedas.',
+    upg_life_d2: n => 'Llevás ' + n.lives + ' (máx. ' + n.max + '). Cuesta 20 monedas.',
     upg_double_name: 'DOBLE BALA', upg_double_d1: 'Cada disparo sale en dos balas.',
     upg_double_d2_locked: 'Cuesta 15. Se desbloquea al completar el nivel 7.', upg_double_d2: 'Cuesta 15 monedas.',
     upg_triple_name: 'TRIPLE BALA', upg_triple_d1: 'Cada disparo sale en tres balas.',
@@ -254,14 +260,16 @@ const STR = {
     charm_municion_name: 'EXTRA AMMO', charm_municion_d1: 'Gives you 2 extra ammo.', charm_municion_d2: 'Only one can be equipped at a time. Tap again to unequip.',
     charm_codicia_name: 'UNTAMED GREED', charm_codicia_d1: 'Doubles the coins you earn (x2).', charm_codicia_d2: 'Only one can be equipped at a time. Tap again to unequip.',
     charm_error404_name: 'ERROR 404', charm_error404_d1: "Does nothing...", charm_error404_d2: 'A mysterious glitch: not much is known about it.',
-    charm_corazonhielo_name: 'HEART OF ICE', charm_corazonhielo_d1: 'Slightly slows down enemy projectiles and makes you immune to freezing.', charm_corazonhielo_d2: 'Possible reward for defeating FROST.',
+    charm_corazonhielo_name: 'HEART OF ICE', charm_corazonhielo_d1: 'Slightly slows down enemy projectiles, makes you immune to freezing, and your last bullet of each magazine freezes the enemy for 3 seconds.', charm_corazonhielo_d2: 'Possible reward for defeating FROST.',
+    charm_corazonfuego_name: 'HEART OF FIRE', charm_corazonfuego_d1: 'Makes you immune to burning, and your last bullet of each magazine burns the enemy for 10 seconds.', charm_corazonfuego_d2: 'Possible reward for defeating MAGMOR.',
     msg_charm_equipped: n => 'Equipped: ' + n, msg_charm_unequipped: 'Unequipped',
     cryon_name: 'FROST', cryon_angry_msg: 'FROST HAS AWAKENED ITS GLACIAL POWER!', msg_cryon_dead: '+60 coins: FROST defeated',
     msg_defeat_cryon_first: 'Defeat FROST for a chance to unlock it', defeat_cryon: 'DEFEAT FROST',
+    msg_defeat_magmor_first: 'Defeat MAGMOR for a chance to unlock it', defeat_magmor: 'DEFEAT MAGMOR',
     buy: 'BUY (', missing_weapon: 'MISSING WEAPON', level_n: 'LEVEL ', defeat_oblivion: 'DEFEAT OBLIVION',
     upgrades_title: 'UPGRADES', cyborg_hint: 'Defeating CYBORG gives 3 coins.',
     codes_title: 'CODES', codes_hint: 'Type the code and press Enter · Esc to go back', codes_hint_touch: 'Type the code above and tap OK', boss_levels: 'BOSS LEVELS',
-    lives: 'LIVES ', level: 'LEVEL ', best: 'BEST ', aliens: 'ALIENS ',
+    lives: 'LIVES ', level: 'LEVEL ', best: 'BEST ', aliens: 'ALIENS ', shield_hud: 'SHIELD ',
     reloading: 'RELOADING... ', ammo: 'AMMO',
     you_lost: 'YOU LOST', level_colon: 'Level: ', best_colon: '   Best: ', again: 'AGAIN', menu: 'MENU',
     pause: 'PAUSE', esc_continue: 'Esc to continue', continue_btn: 'CONTINUE', main_menu: 'MAIN MENU',
@@ -282,7 +290,7 @@ const STR = {
     msg_already_max: 'Already at the max', msg_life_bought: 'Extra life bought!',
     msg_need_level11: 'Unlocks at level 11', msg_triple_bought: 'Triple bullet bought!',
     msg_need_level7_complete: 'Unlocks after completing level 7', msg_double_bought: 'Double bullet bought!',
-    msg_spiderman_unlocked: 'Spiderman suit unlocked', msg_admin_on: 'Admin mode activated', msg_bad_code: 'Invalid code',
+    msg_spiderman_unlocked: 'Spider Guy suit unlocked', msg_centinela_unlocked: 'CAPTAIN LATIN AMERICA ship unlocked', msg_thop_unlocked: 'THOP ship unlocked', msg_admin_on: 'Admin mode activated', msg_bad_code: 'Invalid code',
     msg_buy_ship_first: 'Buy this ship first',
     glitch_name: 'THE GLITCH',
     msg_defeat_glitch_first: 'Defeat THE GLITCH to unlock it', defeat_glitch: 'DEFEAT THE GLITCH',
@@ -303,7 +311,7 @@ const STR = {
     shop_splitUp_name: 'SPLIT EVOLUTION', shop_splitUp_d1: 'The splitting bullet recharges every 13 seconds.', shop_splitUp_d2: 'From level 14. Costs 50 coins.',
     shop_ondaUp_name: 'SHOCKWAVE EVOLUTION', shop_ondaUp_d1: 'The shockwave recharges in 45 seconds.', shop_ondaUp_d2: 'From level 23. Requires SHOCKWAVE. Costs 50 coins.',
     upg_life_name: '+1 LIFE', upg_life_d1: 'Start every run with one more life.',
-    upg_life_d2: n => "You have " + n.lives + ' (max. ' + n.max + '). Costs 10 coins.',
+    upg_life_d2: n => "You have " + n.lives + ' (max. ' + n.max + '). Costs 20 coins.',
     upg_double_name: 'DOUBLE BULLET', upg_double_d1: 'Each shot fires two bullets.',
     upg_double_d2_locked: 'Costs 15. Unlocks after completing level 7.', upg_double_d2: 'Costs 15 coins.',
     upg_triple_name: 'TRIPLE BULLET', upg_triple_d1: 'Each shot fires three bullets.',
@@ -342,6 +350,18 @@ const INTRO_MS = 2600;
 let menuT = 0;
 let bullets = [], enemyBullets = [], aliens = [], particles = [], shooting = [];
 let lives = 3, score = 0;
+const SHIELD_MAX = 3;
+let shieldHp = SHIELD_MAX, shieldBreakFlash = 0;
+function absorbHit() {
+  if (player.type === 'centinela' && shieldHp > 0) {
+    shieldHp--;
+    shieldBreakFlash = performance.now();
+    player.shake = 10;
+    burst(player.x, player.y, ['#ffffff', '#3d5afe', '#e62020'], 30, 6);
+    return true;
+  }
+  return false;
+}
 let record = 0;
 try { record = Number(localStorage.getItem('nave-level-record')) || 0; } catch (e) {}
 
@@ -353,9 +373,9 @@ try {
   const o = JSON.parse(localStorage.getItem('nave-owned') || 'null');
   if (o) owned = Object.assign(owned, o);
 } catch (e) {}
-const SHIP_PRICE = { normal: 0, pizza: 5, pato: 5, spiderman: 30, ajedrez: 5, gato: 5, perro: 5, pirata: 5 };
+const SHIP_PRICE = { normal: 0, pizza: 5, pato: 5, spiderman: 30, ajedrez: 5, gato: 5, perro: 5, pirata: 5, centinela: 40, thop: 45 };
 // Amuletos: se compran una vez y se equipa uno solo a la vez
-const CHARM_LIST = ['charm_botiquin', 'charm_municion', 'charm_codicia', 'charm_error404', 'charm_corazonhielo'];
+const CHARM_LIST = ['charm_botiquin', 'charm_municion', 'charm_codicia', 'charm_error404', 'charm_corazonhielo', 'charm_corazonfuego'];
 const CHARM_PRICE = 25;
 let equippedCharm = null;
 try { equippedCharm = localStorage.getItem('nave-charm') || null; } catch (e) {}
@@ -541,6 +561,8 @@ function startGame() {
   particles = [];
   lives = 3 + upg.lives;
   score = 0;
+  shieldHp = SHIELD_MAX;
+  shieldBreakFlash = 0;
   aliens = spawnWave();
   state = 'play';
   killsForCoin = 0;
@@ -561,9 +583,14 @@ function startGame() {
   webActive = false;
   webReady = 0;
   spiderTurn = false;
+  thopReady = 0;
+  thopBolts = [];
+  thopTurn = false;
   splitArmed = false;
   splitReady = 0;
   shieldUntil = 0;
+  burnUntil = 0;
+  nextBurnTick = 0;
   healLevel = -99;
   stunUntil = 0;
   shockwaves = [];
@@ -600,6 +627,7 @@ function fireOne() {
   if (player.ammo <= 0) { player.reloadUntil = now + RELOAD_MS; return; }
   player.ammo--;
   player.cooldownUntil = now + FIRE_COOLDOWN_MS;
+  const lastShot = player.ammo === 0;
   if (player.ammo === 0) player.reloadUntil = now + RELOAD_MS;
   const c = Math.cos(player.aim), s = Math.sin(player.aim);
   const x = player.x + c * 34, y = player.y + s * 34;
@@ -623,10 +651,14 @@ function fireOne() {
   } else if (player.type === 'pato') {
     bullets.push({ x, y, vx: c * 10, vy: s * 10, kind: 'huevo', roto: Math.random() < 0.5, rot: 0 });
     burst(x, y, ['#ffffff', '#ffe14d'], 6, 2);
+  } else if (player.type === 'thop') {
+    bullets.push({ x, y, vx: c * 9, vy: s * 9, kind: 'hammer' });
+    burst(x, y, ['#8a8f99', '#6b4a2a'], 6, 2);
   } else {
     bullets.push({ x, y, vx: c * 11, vy: s * 11, kind: 'bullet', web: player.type === 'spiderman' });
     burst(x, y, ['#ffe14d', '#ffffff'], 6, 2);
   }
+  bullets[bullets.length - 1].lastShot = lastShot;
 }
 
 function skipIntro() {
@@ -687,6 +719,25 @@ function update() {
   // Aliens
   for (const a of aliens) {
     if (!a.alive) continue;
+    if (a.burningUntil) {
+      const bnow = performance.now();
+      if (bnow >= a.burningUntil) { a.burningUntil = 0; }
+      else if (bnow >= (a.nextBurnTick || 0)) {
+        a.nextBurnTick = bnow + 2000;
+        a.hp--;
+        burst(a.x, a.y, ['#ff6a00', '#ffb347'], 10, 3);
+        if (a.hp <= 0) {
+          a.alive = false;
+          score += 100;
+          killsForCoin++;
+          if (killsForCoin >= 5) { killsForCoin = 0; addCoins(1); }
+          burst(a.x, a.y, ['#ff4d6d', '#ffb3c1', '#ffe14d', '#ffffff'], 40, 6);
+          continue;
+        }
+      }
+    }
+    if (a.paralyzedUntil && performance.now() < a.paralyzedUntil) continue;
+    if (a.frozenUntil && performance.now() < a.frozenUntil) continue;
     if (a.escort && a.escort.alive) a.x = a.escort.x + a.off;
     else a.x += a.dir * (a.oblivion ? (a.angry ? 3.4 : 2.0) : a.boss ? (a.spider ? (a.angry ? 4.8 : 2.4) : a.magmor ? 4.5 : a.cryon ? (a.angry ? 3.0 : 2.2) : a.angry ? 5.5 : 3.5) : a.frostMinion ? 1.0 : a.robot ? 5.6 : a.red ? 6.5 : a.spider ? 4 : 2.8) * (a.glitched ? 0.5 : 1);
     if (a.x < 40 || a.x > W - 40) a.dir *= -1;
@@ -743,7 +794,7 @@ function update() {
       }
       else if (a.spider) enemyBullets.push({ x: a.x, y: a.y + 14, vx: 0, vy: 3.8, split: true, splits: 4, splitY: a.y + 14 + (player.y - a.y - 14) / 2 });
       else if (a.magmor) {
-        for (let k = 0; k < 14; k++) enemyBullets.push({ x: 20 + Math.random() * (W - 40), y: -10 - Math.random() * 120, vy: 5 + Math.random() * 2.5, vx: a.angry ? (Math.random() * 2 - 1) * 2.5 : 0 });
+        for (let k = 0; k < 14; k++) enemyBullets.push({ x: 20 + Math.random() * (W - 40), y: -10 - Math.random() * 120, vy: 5 + Math.random() * 2.5, vx: a.angry ? (Math.random() * 2 - 1) * 2.5 : 0, burn: true });
       }
       else if (a.cryon) {
         const n = a.angry ? 7 : 5;
@@ -867,7 +918,20 @@ function update() {
         if (a.boss || a.robot || a.red) {
           a.hp--;
           burst(b.x, b.y, ['#ffd700', '#ffffff', '#c77dff'], 14, 4);
-          if (a.hp > 0) { b.dead = true; break; }
+          if (a.hp > 0) {
+            b.dead = true;
+            if (b.lastShot) {
+              if (equippedCharm === 'charm_corazonhielo') {
+                a.frozenUntil = performance.now() + 3000;
+                burst(a.x, a.y, ['#aef5ff', '#ffffff'], 16, 4);
+              } else if (equippedCharm === 'charm_corazonfuego') {
+                a.burningUntil = performance.now() + 10000;
+                a.nextBurnTick = performance.now() + 2000;
+                burst(a.x, a.y, ['#ff6a00', '#ffb347'], 16, 4);
+              }
+            }
+            break;
+          }
         }
         a.alive = false;
         b.dead = true;
@@ -907,13 +971,18 @@ function update() {
     }
     if (!superW.active && performance.now() >= shieldUntil && Math.abs(eb.x - player.x) < (eb.w || 18) && Math.abs(eb.y - player.y) < 20) {
       eb.dead = true;
+      if (absorbHit()) { continue; }
       lives -= (eb.dmg || 1);
       if (eb.freeze && equippedCharm !== 'charm_corazonhielo' && performance.now() >= stunUntil) {
         stunUntil = performance.now() + (eb.freezeMs || 5000);
         stunIsFreeze = true;
       }
+      if (eb.burn && equippedCharm !== 'charm_corazonfuego' && performance.now() >= burnUntil) {
+        burnUntil = performance.now() + 10000;
+        nextBurnTick = performance.now() + 5000;
+      }
       player.shake = 12;
-      burst(player.x, player.y, eb.freeze ? ['#aef5ff', '#ffffff'] : ['#3cf', '#ffffff', '#ffff88'], 40, 7);
+      burst(player.x, player.y, eb.freeze ? ['#aef5ff', '#ffffff'] : eb.burn ? ['#ff6a00', '#ffb347', '#ffffff'] : ['#3cf', '#ffffff', '#ffff88'], 40, 7);
       if (lives <= 0) {
         state = 'lost';
         lostAt = performance.now();
@@ -923,6 +992,24 @@ function update() {
     }
   }
   enemyBullets = enemyBullets.filter(eb => !eb.dead && eb.y < H + 10 && eb.x > -20 && eb.x < W + 20);
+
+  if (burnUntil > 0) {
+    const now = performance.now();
+    if (now >= burnUntil) {
+      burnUntil = 0;
+    } else if (now >= nextBurnTick) {
+      lives--;
+      nextBurnTick += 5000;
+      player.shake = 8;
+      burst(player.x, player.y, ['#ff6a00', '#ffb347'], 20, 5);
+      if (lives <= 0) {
+        state = 'lost';
+        lostAt = performance.now();
+        saveRecord();
+        burst(player.x, player.y, ['#ff4d6d', '#ffb347', '#ffffff'], 80, 9);
+      }
+    }
+  }
 
   for (const a of aliens) {
     if (a.boss && a.alive && !a.angry && !a.glitch && a.hp <= a.maxHp / 2) {
@@ -936,7 +1023,11 @@ function update() {
   if (bossHadBoss && !bossNow) { addCoins(3); msg = T('msg_cyborg_dead'); msgT = 150; }
   bossHadBoss = bossNow;
   const magNow = aliens.some(a => a.magmor && a.alive);
-  if (magHadBoss && !magNow) { addCoins(10); msg = T('msg_magmor_dead'); msgT = 150; }
+  if (magHadBoss && !magNow) {
+    addCoins(10);
+    if (!upg.magmorCharmUnlocked && Math.random() < 0.3) { upg.magmorCharmUnlocked = true; saveProgress(); }
+    msg = T('msg_magmor_dead'); msgT = 150;
+  }
   magHadBoss = magNow;
   const oblNow = aliens.some(a => a.oblivion && a.alive);
   if (oblHadBoss && !oblNow) {
@@ -987,6 +1078,7 @@ function update() {
     nextBossScore += 500;
     levelBannerT = 150;
     if (equippedCharm === 'charm_botiquin') lives = Math.min(lives + 1, 3 + upg.lives);
+    if (player.type === 'centinela') { shieldHp = SHIELD_MAX; shieldBreakFlash = 0; }
     if (superW.waitingLevel) { superW.waitingLevel = false; superW.readyAt = performance.now() + LASER_COOL_MS; }
     if (currentLevel() >= 5) { upg.reached5 = true; if (currentLevel() >= 8) upg.reached7 = true; saveProgress(); }
     if (currentLevel() >= 7) { owned.heal = true; owned.rubber = true; }
@@ -1008,6 +1100,7 @@ function update() {
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       if (Math.abs(diff) > wv.half && !superW.active && performance.now() >= shieldUntil) {
         wv.hit = true;
+        if (absorbHit()) { continue; }
         lives--;
         player.shake = 12;
         burst(player.x, player.y, ['#c77dff', '#ffffff'], 30, 6);
@@ -1023,6 +1116,7 @@ function update() {
       const ex = r.ox + Math.cos(r.angle) * r.len, ey = r.oy + Math.sin(r.angle) * r.len;
       if (pointSegDist(player.x, player.y, r.ox, r.oy, ex, ey) < 16) {
         r.hit = true;
+        if (absorbHit()) { continue; }
         lives -= 3;
         player.shake = 16;
         burst(player.x, player.y, ['#ff2a2a', '#ffe14d', '#ffffff'], 40, 7);
@@ -1031,6 +1125,8 @@ function update() {
     }
   }
   glitchRays = glitchRays.filter(r => r.t < 1.3);
+  for (const b of thopBolts) b.t -= 0.06;
+  thopBolts = thopBolts.filter(b => b.t > 0);
 
   for (const w of playerWaves) {
     w.x += w.vx;
@@ -1383,6 +1479,8 @@ function drawShipAt(x, y, aim, type, sc = 1) {
   else if (type === 'gato') drawCatShip();
   else if (type === 'perro') drawDogShip();
   else if (type === 'pirata') drawPirateShip();
+  else if (type === 'centinela') drawShieldShip();
+  else if (type === 'thop') drawThopShip();
   else drawNormalShip();
   ctx.restore();
 }
@@ -1498,6 +1596,8 @@ function drawProjectiles() {
       drawFishShot(b);
     } else if (b.kind === 'bone') {
       drawBoneShot(b);
+    } else if (b.kind === 'hammer') {
+      drawHammerShot(b);
     } else if (b.kind === 'chess') {
       ctx.save();
       ctx.translate(b.x, b.y);
@@ -1626,9 +1726,14 @@ function drawHUD() {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ff7a9a';
   ctx.fillText(T('lives') + '♥'.repeat(Math.max(lives, 0)), 14, 26);
+  if (player.type === 'centinela') {
+    ctx.font = 'bold 15px Courier New';
+    ctx.fillStyle = '#7fb0ff';
+    ctx.fillText(T('shield_hud') + '◈'.repeat(Math.max(shieldHp, 0)) + '◇'.repeat(Math.max(SHIELD_MAX - shieldHp, 0)), 14, 46);
+  }
   ctx.font = '14px Courier New';
   ctx.fillStyle = '#ffd966';
-  ctx.fillText(T('coins') + coins + '  (' + killsForCoin + '/5)', 14, 46);
+  ctx.fillText(T('coins') + coins + '  (' + killsForCoin + '/5)', 14, player.type === 'centinela' ? 66 : 46);
   ctx.font = 'bold 18px Courier New';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffe14d';
@@ -2106,7 +2211,7 @@ function shopItemsAll() {
     return SHIP_LIST.filter(k => !owned[k]).map(k => ({ kind: 'ship', key: k, name: SHIP_NAME(k), d1: SHIP_DESC_ARR(k)[0], d2: SHIP_DESC_ARR(k)[1], price: SHIP_PRICE[k] }));
   }
   if (shopTab === 3) {
-    return CHARM_LIST.map(k => ({ kind: 'charm', key: k, name: T(k + '_name'), d1: T(k + '_d1'), d2: T(k + '_d2'), price: k === 'charm_corazonhielo' ? 0 : CHARM_PRICE }));
+    return CHARM_LIST.map(k => ({ kind: 'charm', key: k, name: T(k + '_name'), d1: T(k + '_d1'), d2: T(k + '_d2'), price: (k === 'charm_corazonhielo' || k === 'charm_corazonfuego') ? 0 : CHARM_PRICE }));
   }
   return [
     { kind: 'weapon', key: 'laser', name: T('shop_laser_name'), d1: (touchMode ? T('shop_laser_d1_touch') : T('shop_laser_d1_pc')), d2: T('shop_laser_d2'), price: LASER_PRICE },
@@ -2126,6 +2231,15 @@ function shopItemsAll() {
 function shopAction(item) {
   if (item.kind === 'charm' && item.key === 'charm_corazonhielo' && !owned[item.key]) {
     if (!upg.cryonCharmUnlocked) { msg = T('msg_defeat_cryon_first'); msgT = 150; return; }
+    owned[item.key] = true;
+    saveProgress();
+    setEquippedCharm(item.key);
+    msg = T('msg_bought')(item.name);
+    msgT = 150;
+    return;
+  }
+  if (item.kind === 'charm' && item.key === 'charm_corazonfuego' && !owned[item.key]) {
+    if (!upg.magmorCharmUnlocked) { msg = T('msg_defeat_magmor_first'); msgT = 150; return; }
     owned[item.key] = true;
     saveProgress();
     setEquippedCharm(item.key);
@@ -2224,6 +2338,7 @@ function drawShop() {
     else if (owned[it.key]) label = isChosen ? T('chosen') : T('owned');
     else if (it.kind === 'upgrade') label = (upg.maxLevel || 0) < it.req ? T('level_n') + it.req : !owned[it.base] ? T('missing_weapon') : T('buy') + it.price + ')';
     else if (it.kind === 'charm' && it.key === 'charm_corazonhielo') label = upg.cryonCharmUnlocked ? T('free') : T('defeat_cryon');
+    else if (it.kind === 'charm' && it.key === 'charm_corazonfuego') label = upg.magmorCharmUnlocked ? T('free') : T('defeat_magmor');
     else if (it.kind !== 'weapon') label = T('buy') + it.price + ')';
     else if (it.key === 'laser') label = T('level_n') + '5';
     else if (it.key === 'split') label = T('level_n') + '10';
@@ -2250,7 +2365,7 @@ const DEMO_COLORS = {
   rubber: '#ff8fd0', rubberUp: '#ff8fd0', split: '#ffd700', splitUp: '#ffd700',
   onda: '#7fe3ff', ondaUp: '#7fe3ff', life: '#ff6b8b', double: '#ffe14d', triple: '#ffb347',
   charm_botiquin: '#3cff5a', charm_municion: '#ffd700', charm_codicia: '#ffe14d', charm_error404: '#ff3d6e',
-  charm_corazonhielo: '#aef5ff',
+  charm_corazonhielo: '#aef5ff', charm_corazonfuego: '#ff6a00',
   glitch: '#ff2a6d'
 };
 
@@ -2476,7 +2591,7 @@ function upgradeCards() {
 
 function upgradeCardsAll() {
   return [
-    { key: 'life', name: T('upg_life_name'), d1: T('upg_life_d1'), d2: T('upg_life_d2')({ lives: upg.lives, max: maxLifeUpg() }), price: 10 },
+    { key: 'life', name: T('upg_life_name'), d1: T('upg_life_d1'), d2: T('upg_life_d2')({ lives: upg.lives, max: maxLifeUpg() }), price: 20 },
     { key: 'double', name: T('upg_double_name'), d1: T('upg_double_d1'), d2: upg.reached7 ? T('upg_double_d2') : T('upg_double_d2_locked'), price: 15 },
     { key: 'triple', name: T('upg_triple_name'), d1: T('upg_triple_d1'), d2: upg.reached11 ? T('upg_triple_d2') : T('upg_triple_d2_locked'), price: 50 }
   ];
@@ -2542,7 +2657,7 @@ function drawUpgrades() {
     ctx.restore();
     drawButton({ x: 168, y: y + 42, w: 80, h: 30 }, T('info'), '#3d8aff');
     let label, done;
-    if (c.key === 'life') { done = upg.lives >= maxLifeUpg(); label = done ? T('max') : T('buy') + '10)'; }
+    if (c.key === 'life') { done = upg.lives >= maxLifeUpg(); label = done ? T('max') : T('buy') + '20)'; }
     else if (c.key === 'triple') { done = !!upg.triple; label = done ? T('owned') : !upg.reached11 ? T('level_n') + '11' : T('buy') + '50)'; }
     else if (upg.double) { done = true; label = T('owned'); }
     else if (!upg.reached7) { done = false; label = T('level_n') + '7'; }
@@ -2592,6 +2707,17 @@ function fire() {
     }
     spiderTurn = true;
   }
+  if (player.type === 'thop') {
+    const now = performance.now();
+    if (player.reloadUntil > 0 || now < player.cooldownUntil) return;
+    if (thopTurn && now >= thopReady) {
+      thopTurn = false;
+      fireThopBolt();
+      player.cooldownUntil = now + FIRE_COOLDOWN_MS;
+      return;
+    }
+    thopTurn = true;
+  }
   const before = bullets.length;
   const rubber = rubberArmed;
   fireOne();
@@ -2621,9 +2747,11 @@ let codeBuf = '';
 let healReady = 0, rubberReady = 0, rubberArmed = false;
 let healLevel = -99;
 let webActive = false, webEnd = 0, webReady = 0, spiderTurn = false;
+let thopReady = 0, thopBolts = [], thopTurn = false;
 let shieldUntil = 0;
 let stunUntil = 0;
 let stunIsFreeze = false;
+let burnUntil = 0, nextBurnTick = 0;
 let ondaMode = false, ondaReady = 0, ondaLevel = -99;
 let playerWaves = [];
 let shockwaves = [];
@@ -2640,6 +2768,14 @@ function applyCode(s) {
     owned.spiderman = true;
     saveProgress();
     msg = T('msg_spiderman_unlocked');
+  } else if (s.trim().toUpperCase() === 'CAPITAN LATAM') {
+    owned.centinela = true;
+    saveProgress();
+    msg = T('msg_centinela_unlocked');
+  } else if (s.trim().toUpperCase() === 'THOP') {
+    owned.thop = true;
+    saveProgress();
+    msg = T('msg_thop_unlocked');
   } else if (s.trim() === ADMIN_CODE || s.trim() === 'NCA6') {
     upg.admin = true;
     upg.reached5 = true;
@@ -2660,6 +2796,7 @@ function applyCode(s) {
     upg.glitchDefeated = true;
     upg.cryonDefeated = true;
     upg.cryonCharmUnlocked = true;
+    upg.magmorCharmUnlocked = true;
     upg.maxLevel = 99;
     upg.double = true;
     upg.lives = 7;
@@ -3071,6 +3208,135 @@ function drawGoldShip() {
   ctx.beginPath(); ctx.ellipse(3, -8, 3, 4, 0, 0, Math.PI * 2); ctx.fill();
 }
 
+// ===== EL CENTINELA: nave patriótica con escudo redondo que se rompe y se regenera cada nivel =====
+function drawShieldShip() {
+  drawFlame(8 + Math.random() * 7);
+  ctx.fillStyle = '#1d3f9e';
+  ctx.beginPath();
+  ctx.moveTo(-6, 0); ctx.lineTo(-22, 16); ctx.lineTo(-10, 18); ctx.lineTo(-6, 10);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(6, 0); ctx.lineTo(22, 16); ctx.lineTo(10, 18); ctx.lineTo(6, 10);
+  ctx.fill();
+  const bg = ctx.createLinearGradient(-14, 0, 14, 0);
+  bg.addColorStop(0, '#8a1010');
+  bg.addColorStop(0.35, '#e62020');
+  bg.addColorStop(0.5, '#ffffff');
+  bg.addColorStop(0.65, '#e62020');
+  bg.addColorStop(1, '#8a1010');
+  ctx.shadowColor = '#4d6fff';
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(0, -24); ctx.lineTo(-10, 8); ctx.lineTo(-8, 16);
+  ctx.lineTo(8, 16); ctx.lineTo(10, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // Escudo redondo en la proa: se rompe (grietas) con cada golpe y se regenera cada nivel
+  const sx = 0, sy = -8, sr = 9;
+  ctx.save();
+  ctx.translate(sx, sy);
+  const alive = shieldHp > 0;
+  ctx.globalAlpha = alive ? 1 : 0.35;
+  ctx.fillStyle = '#e62020';
+  ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(0, 0, sr * 0.68, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2a4fd6';
+  ctx.beginPath(); ctx.arc(0, 0, sr * 0.36, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a1 = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+    const a2 = a1 + Math.PI / 5;
+    const r1 = sr * 0.2, r2 = sr * 0.09;
+    if (i === 0) ctx.moveTo(Math.cos(a1) * r1, Math.sin(a1) * r1);
+    else ctx.lineTo(Math.cos(a1) * r1, Math.sin(a1) * r1);
+    ctx.lineTo(Math.cos((a1 + a2) / 2) * r2, Math.sin((a1 + a2) / 2) * r2);
+  }
+  ctx.closePath();
+  ctx.fill();
+  if (shieldHp < SHIELD_MAX) {
+    ctx.strokeStyle = 'rgba(10, 10, 20, 0.75)';
+    ctx.lineWidth = 1.2;
+    const cracks = SHIELD_MAX - shieldHp;
+    for (let i = 0; i < cracks; i++) {
+      const ca = i * 2.1 + 0.4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(ca) * sr * 0.9, Math.sin(ca) * sr * 0.9);
+      ctx.lineTo(Math.cos(ca + 0.5) * sr, Math.sin(ca + 0.5) * sr);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ===== THOP: nave tormenta, dispara martillos, trueno en cadena de especial =====
+function drawThopShip() {
+  drawFlame(8 + Math.random() * 7);
+  // capa roja ondeante, detrás de la nave
+  ctx.save();
+  ctx.fillStyle = '#8a1620';
+  ctx.beginPath();
+  ctx.moveTo(-7, 2);
+  ctx.quadraticCurveTo(-20 + Math.sin(menuT * 2) * 3, 20, -11 + Math.sin(menuT * 2 + 1) * 4, 30);
+  ctx.quadraticCurveTo(0, 22, 11 + Math.sin(menuT * 2 + 2) * 4, 30);
+  ctx.quadraticCurveTo(20 + Math.sin(menuT * 2 + 3) * 3, 20, 7, 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.beginPath();
+  ctx.moveTo(-5, 4); ctx.quadraticCurveTo(-4, 18, 0, 26); ctx.quadraticCurveTo(4, 18, 5, 4);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#3a4252';
+  ctx.beginPath();
+  ctx.moveTo(-6, 0); ctx.lineTo(-22, 16); ctx.lineTo(-10, 18); ctx.lineTo(-6, 10);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(6, 0); ctx.lineTo(22, 16); ctx.lineTo(10, 18); ctx.lineTo(6, 10);
+  ctx.fill();
+  const bg = ctx.createLinearGradient(-14, 0, 14, 0);
+  bg.addColorStop(0, '#5a6378');
+  bg.addColorStop(0.5, '#aeb8cc');
+  bg.addColorStop(1, '#5a6378');
+  ctx.shadowColor = '#fff176';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(0, -24); ctx.lineTo(-10, 8); ctx.lineTo(-8, 16);
+  ctx.lineTo(8, 16); ctx.lineTo(10, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#fff176';
+  ctx.strokeStyle = '#8ad9ff';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-2, -18); ctx.lineTo(2, -6); ctx.lineTo(-2, -6); ctx.lineTo(3, 6); ctx.lineTo(-4, -2); ctx.lineTo(0, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#0b1b3a';
+  ctx.beginPath(); ctx.ellipse(0, -4, 4, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(138, 217, 255, 0.85)';
+  ctx.beginPath(); ctx.ellipse(-1, -6, 1.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+  // pequeñas alas a los costados de la cabina, estilo casco de dios del trueno (diseño propio, genérico)
+  ctx.fillStyle = '#d8dde6';
+  ctx.strokeStyle = '#8a1620';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-5, -10); ctx.lineTo(-15, -16); ctx.lineTo(-12, -6); ctx.lineTo(-5, -5);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(5, -10); ctx.lineTo(15, -16); ctx.lineTo(12, -6); ctx.lineTo(5, -5);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+}
+
 function fireWeb() {
   webActive = true;
   webEnd = performance.now() + 2000;
@@ -3078,7 +3344,74 @@ function fireWeb() {
   burst(player.x, player.y, ['#ffd700', '#ffffff'], 20, 5);
 }
 
+// ===== THOP: rayo especial que encadena a todos los enemigos vivos =====
+function fireThopBolt() {
+  const now = performance.now();
+  thopReady = now + 30000;
+  playLaser();
+  burst(player.x, player.y, ['#fff176', '#8ad9ff', '#ffffff'], 20, 5);
+  thopBolts = [];
+  let prevX = player.x, prevY = player.y;
+  for (const a of aliens) {
+    if (!a.alive) continue;
+    thopBolts.push({ x1: prevX, y1: prevY, x2: a.x, y2: a.y, t: 1 });
+    prevX = a.x; prevY = a.y;
+    if (shielded(a)) { burst(a.x, a.y, ['#9fe8ff', '#ffffff'], 10, 3); continue; }
+    a.paralyzedUntil = now + 5000;
+    if (a.boss || a.robot || a.red) {
+      a.hp -= 2;
+      burst(a.x, a.y, ['#fff176', '#ffffff'], 14, 4);
+      if (a.hp > 0) continue;
+    }
+    a.alive = false;
+    score += 100;
+    killsForCoin++;
+    if (killsForCoin >= 5) { killsForCoin = 0; addCoins(1); }
+    burst(a.x, a.y, ['#fff176', '#8ad9ff', '#ffffff'], 30, 6);
+  }
+}
+
+function drawThopBolts() {
+  ctx.save();
+  for (const b of thopBolts) {
+    ctx.globalAlpha = Math.max(b.t, 0);
+    ctx.strokeStyle = '#fff176';
+    ctx.shadowColor = '#8ad9ff';
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    const segs = 6;
+    const dx = (b.x2 - b.x1) / segs, dy = (b.y2 - b.y1) / segs;
+    ctx.beginPath();
+    ctx.moveTo(b.x1, b.y1);
+    for (let i = 1; i < segs; i++) {
+      const px = b.x1 + dx * i + (Math.sin(i * 7.3 + b.x1) * 10);
+      const py = b.y1 + dy * i + (Math.cos(i * 5.1 + b.y1) * 10);
+      ctx.lineTo(px, py);
+    }
+    ctx.lineTo(b.x2, b.y2);
+    ctx.stroke();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
 function drawExtraHUD() {
+  if (player.type === 'thop') {
+    const now = performance.now();
+    let t5, c5;
+    if (now < thopReady) { t5 = 'TRUENO RECARGA ' + ((thopReady - now) / 1000).toFixed(1) + 's'; c5 = '#9aa6d6'; }
+    else { t5 = 'TRUENO LISTO (2º disparo)'; c5 = '#fff176'; }
+    ctx.save();
+    ctx.font = 'bold 14px Courier New';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = c5;
+    ctx.fillText(t5, 14, touchMode ? 84 : H - 60);
+    ctx.restore();
+  }
   if (player.type === 'spiderman') {
     const now = performance.now();
     let t2, c2;
@@ -3409,6 +3742,24 @@ function drawBoneShot(b) {
   ctx.restore();
 }
 
+function drawHammerShot(b) {
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+  ctx.strokeStyle = '#6b4a2a';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, 10); ctx.stroke();
+  ctx.fillStyle = '#8a8f99';
+  ctx.strokeStyle = '#2e3138';
+  ctx.lineWidth = 1;
+  ctx.fillRect(-7, -6, 14, 8);
+  ctx.strokeRect(-7, -6, 14, 8);
+  ctx.fillStyle = '#c9ccd2';
+  ctx.fillRect(-7, -6, 14, 2.5);
+  ctx.restore();
+}
+
 // ===== NAVE BARCO PIRATA (de lado, estilo plano, dispara espadas piratas) =====
 function drawPirateShip() {
   ctx.save();
@@ -3680,6 +4031,103 @@ function drawFrozen() {
     const py = player.y + Math.sin(ang) * r * 0.6 - (t * 10) % 20;
     ctx.beginPath(); ctx.arc(px, py, 1.6, 0, Math.PI * 2); ctx.fill();
   }
+  ctx.restore();
+}
+
+function drawBurning() {
+  const t = performance.now() / 1000;
+  ctx.save();
+  for (let i = 0; i < 6; i++) {
+    const ang = i * 1.05 + t * 1.5;
+    const r = 10 + (i % 3) * 5;
+    const px = player.x + Math.cos(ang) * r;
+    const py = player.y + Math.sin(ang * 1.3) * 6 + 10 - ((t * 40 + i * 13) % 30);
+    const flick = 0.5 + Math.sin(t * 8 + i) * 0.3;
+    ctx.globalAlpha = Math.max(flick, 0.1);
+    ctx.fillStyle = i % 2 === 0 ? '#ff6a00' : '#ffd23f';
+    ctx.shadowColor = '#ff6a00';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(px, py - 7);
+    ctx.quadraticCurveTo(px + 4, py, px, py + 6);
+    ctx.quadraticCurveTo(px - 4, py, px, py - 7);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+function drawAlienParalysis(a) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.shadowColor = '#fff176';
+  ctx.shadowBlur = 10;
+  const rad = (a.boss ? 36 : 20);
+  for (let k = 0; k < 3; k++) {
+    let ang = Math.random() * Math.PI * 2;
+    let x = a.x + Math.cos(ang) * rad;
+    let y = a.y + Math.sin(ang) * rad;
+    ctx.strokeStyle = Math.random() < 0.5 ? '#fff176' : '#8ad9ff';
+    ctx.lineWidth = 1.5 + Math.random();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let s = 0; s < 3; s++) {
+      ang += (Math.random() - 0.5) * 1.2;
+      x += Math.cos(ang) * 7;
+      y += Math.sin(ang) * 7;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawAlienFrozen(a) {
+  const rad = (a.boss ? 46 : 26);
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = '#aef5ff';
+  ctx.shadowColor = '#eaffff';
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y - rad); ctx.lineTo(a.x + rad * 0.6, a.y - rad * 0.3); ctx.lineTo(a.x + rad * 0.7, a.y + rad * 0.5);
+  ctx.lineTo(a.x, a.y + rad); ctx.lineTo(a.x - rad * 0.7, a.y + rad * 0.5); ctx.lineTo(a.x - rad * 0.6, a.y - rad * 0.3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(a.x - rad * 0.3, a.y - rad * 0.4); ctx.lineTo(a.x + rad * 0.2, a.y);
+  ctx.moveTo(a.x + rad * 0.1, a.y - rad * 0.5); ctx.lineTo(a.x - rad * 0.15, a.y + rad * 0.3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawAlienBurning(a) {
+  const t = performance.now() / 1000;
+  const rad = (a.boss ? 40 : 22);
+  ctx.save();
+  for (let i = 0; i < 5; i++) {
+    const ang = i * 1.26 + t * 1.3;
+    const r = rad * 0.6;
+    const px = a.x + Math.cos(ang) * r;
+    const py = a.y + Math.sin(ang * 1.2) * (rad * 0.4) - ((t * 50 + i * 11) % (rad * 1.3));
+    const flick = 0.5 + Math.sin(t * 8 + i) * 0.3;
+    ctx.globalAlpha = Math.max(flick, 0.1);
+    ctx.fillStyle = i % 2 === 0 ? '#ff6a00' : '#ffd23f';
+    ctx.shadowColor = '#ff6a00';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(px, py - 6);
+    ctx.quadraticCurveTo(px + 3, py, px, py + 5);
+    ctx.quadraticCurveTo(px - 3, py, px, py - 6);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
   ctx.restore();
 }
 
@@ -4119,7 +4567,7 @@ function drawMenu() {
   ctx.textAlign = 'right';
   ctx.font = '12px Courier New';
   ctx.fillStyle = '#9aa6d6';
-  ctx.fillText('v1.87', W - 10, H - 8);
+  ctx.fillText('v1.97', W - 10, H - 8);
   ctx.restore();
   drawButton(BTN_CONTROLS, T('controls_btn'), '#2e7d4f');
   drawButton(BTN_LANG, T('lang_label'), '#555f9e');
@@ -4281,6 +4729,7 @@ function draw() {
   } else {
     drawShipAt(player.x, player.y, player.aim, player.type);
   }
+  if (performance.now() < burnUntil) drawBurning();
   if (performance.now() < shieldUntil) drawShieldRing();
   for (const a of aliens) if (a.alive) {
     if (a.glitch) drawGlitch(a);
@@ -4295,9 +4744,13 @@ function draw() {
     else if (a.minion) drawMinion(a);
     else if (a.red) drawRed(a);
     else drawAlien(a);
+    if (a.paralyzedUntil && performance.now() < a.paralyzedUntil) drawAlienParalysis(a);
+    if (a.frozenUntil && performance.now() < a.frozenUntil) drawAlienFrozen(a);
+    if (a.burningUntil && performance.now() < a.burningUntil) drawAlienBurning(a);
   }
   drawShockwaves();
   drawGlitchRays();
+  drawThopBolts();
   drawPlayerWaves();
   if (superW.active) drawLaser();
   if (webActive) drawWeb();
